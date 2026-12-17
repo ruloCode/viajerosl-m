@@ -1,119 +1,69 @@
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Music, Utensils, Palette, Heart } from "lucide-react"
-import Image from "next/image"
+import { Music, Utensils, Palette } from "lucide-react"
+import { culturalAspects, cultureImage } from "@/lib/data"
+import { ParallaxImage } from "@/components/motion/parallax-image"
+import { SectionHeading } from "@/components/section-heading"
+
+const icons = [Music, Utensils, Palette]
 
 export default function Culture() {
-  const culturalAspects = [
-    {
-      icon: Music,
-      title: "Música y Danza",
-      description: "Ritmos ancestrales como la chirimía, currulao y marimba que llenan de vida cada celebración.",
-      image: "/placeholder.svg?height=250&width=350",
-    },
-    {
-      icon: Utensils,
-      title: "Gastronomía",
-      description: "Sabores únicos del mar y la selva: pescado encocado, sancocho de pescado y frutas exóticas.",
-      image: "/placeholder.svg?height=250&width=350",
-    },
-    {
-      icon: Palette,
-      title: "Artesanías",
-      description: "Trabajos en madera, tejidos en werregue y joyería que reflejan la identidad del Pacífico.",
-      image: "/placeholder.svg?height=250&width=350",
-    },
-  ]
-
   return (
-    <section id="cultura" className="py-20 bg-brand-turquoise text-white relative overflow-hidden">
-      {/* Patrón decorativo de fondo */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-20 left-10 w-32 h-32 border-2 border-white rounded-full"></div>
-        <div className="absolute bottom-20 right-10 w-24 h-24 border-2 border-orange-300 rounded-full"></div>
-        <div className="absolute top-1/2 left-1/4 w-16 h-16 border-2 border-teal-300 rounded-full"></div>
-      </div>
-
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="text-center mb-16">
-          <div className="flex items-center justify-center mb-6">
-            <Heart className="h-12 w-12 text-brand-coral mr-4" />
-            <h2 className="text-4xl md:text-5xl font-bold">
-              La Magia de Nuestra
-              <span className="text-brand-yellow"> Cultura</span>
-            </h2>
-          </div>
-          <p className="text-xl text-gray-200 max-w-4xl mx-auto leading-relaxed">
-            El Pacífico colombiano es mucho más que paisajes espectaculares. Es el hogar de comunidades
-            afrodescendientes e indígenas que han preservado tradiciones milenarias, creando una riqueza cultural
-            incomparable que te tocará el alma.
-          </p>
-        </div>
-
-        {/* Sección principal de cultura */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-16">
+    <section id="cultura" className="section-y bg-ocean text-white">
+      <div className="container-lm">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+          <ParallaxImage
+            image={cultureImage}
+            reveal
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            className="aspect-[4/5] rounded-brand"
+          />
           <div>
-            <h3 className="text-3xl font-bold mb-6 text-brand-yellow">Tradiciones que Perduran</h3>
-            <p className="text-lg text-gray-200 mb-6 leading-relaxed">
+            <SectionHeading light eyebrow="Pacífico vivo" title="La magia de nuestra cultura">
+              El Pacífico colombiano es mucho más que paisajes espectaculares. Es el hogar de comunidades
+              afrodescendientes e indígenas que han preservado tradiciones milenarias, creando una riqueza cultural
+              incomparable que te tocará el alma.
+            </SectionHeading>
+            <p className="mt-6 max-w-[60ch] text-lg leading-relaxed text-white/80">
               Cada rincón del Pacífico cuenta una historia. Desde los cantos de trabajo de los pescadores hasta las
               danzas ceremoniales que conectan con los ancestros, aquí la cultura vive y respira en cada momento.
             </p>
-            <p className="text-lg text-gray-200 mb-8 leading-relaxed">
+            <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-white/80">
               Nuestros viajes te permiten ser parte de esta riqueza cultural, compartiendo con las comunidades locales y
               aprendiendo de sus saberes ancestrales en un intercambio auténtico y respetuoso.
             </p>
-            <Button size="lg" className="bg-brand-coral hover:bg-orange-600 text-white">
-              Conoce Nuestras Experiencias Culturales
-            </Button>
-          </div>
-          <div className="relative">
-            <Image
-              src="/placeholder.svg?height=400&width=500"
-              alt="Cultura del Pacífico colombiano"
-              width={500}
-              height={400}
-              className="rounded-lg shadow-2xl"
-            />
-            <div className="absolute -bottom-6 -right-6 bg-orange-500 text-white p-4 rounded-lg shadow-lg">
-              <p className="font-bold text-lg">8 Etnias</p>
-              <p className="text-sm">Diferentes culturas</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Aspectos culturales */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {culturalAspects.map((aspect, index) => (
-            <Card
-              key={index}
-              className="bg-white/10 backdrop-blur-sm border-white/20 text-white hover:bg-white/20 transition-all duration-300"
+            <p className="mt-8 font-heading text-6xl font-normal text-sun">8</p>
+            <p className="text-sm text-white/80">Etnias, distintas culturas del territorio</p>
+            <a
+              href="#paquetes"
+              className="mt-8 inline-flex h-12 items-center rounded-full bg-coral px-5 font-medium text-white hover:bg-coral-600"
             >
-              <CardContent className="p-6 text-center">
-                <div className="mb-4">
-                  <Image
-                    src={aspect.image || "/placeholder.svg"}
-                    alt={aspect.title}
-                    width={350}
-                    height={250}
-                    className="w-full h-40 object-cover rounded-lg mb-4"
-                  />
-                  <aspect.icon className="h-12 w-12 text-brand-yellow mx-auto" />
-                </div>
-                <h4 className="text-xl font-bold mb-3">{aspect.title}</h4>
-                <p className="text-gray-200 leading-relaxed">{aspect.description}</p>
-              </CardContent>
-            </Card>
-          ))}
+              Conoce nuestras experiencias culturales
+            </a>
+          </div>
         </div>
 
-        {/* Cita inspiradora */}
-        <div className="text-center mt-16 bg-white/10 backdrop-blur-sm rounded-lg p-8">
-          <blockquote className="text-2xl md:text-3xl font-light italic text-brand-yellow mb-4">
-            "En el Pacífico, cada ola trae una historia, cada canto lleva un mensaje ancestral, y cada sonrisa comparte
-            la calidez de nuestra gente."
-          </blockquote>
-          <cite className="text-lg text-gray-300">- Sabiduría del Pacífico</cite>
+        <div className="mt-16 grid gap-5 md:grid-cols-3">
+          {culturalAspects.map((aspect, index) => {
+            const Icon = icons[index] ?? Music
+            return (
+              <article key={aspect.title} className="overflow-hidden rounded-brand border border-white/15">
+                <ParallaxImage image={aspect.image} sizes="(min-width: 768px) 30vw, 100vw" className="aspect-[4/3]" />
+                <div className="p-5">
+                  <h3 className="flex items-center gap-2 font-heading text-2xl font-medium">
+                    <Icon className="h-5 w-5 text-sun" aria-hidden />
+                    {aspect.title}
+                  </h3>
+                  <p className="mt-3 text-white/80">{aspect.description}</p>
+                </div>
+              </article>
+            )
+          })}
         </div>
+
+        <blockquote className="mx-auto mt-16 max-w-[28ch] text-center font-heading text-[28px] font-normal italic leading-snug text-sun md:text-4xl">
+          “En el Pacífico, cada ola trae una historia, cada canto lleva un mensaje ancestral, y cada sonrisa comparte la
+          calidez de nuestra gente.”
+          <footer className="mt-4 text-base not-italic text-white/70">Sabiduría del Pacífico</footer>
+        </blockquote>
       </div>
     </section>
   )

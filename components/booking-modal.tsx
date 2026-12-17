@@ -1,398 +1,333 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { AnimatePresence, m, useReducedMotion } from "framer-motion"
+import { format, parseISO } from "date-fns"
+import { z } from "zod"
+import { toast } from "sonner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CalendarIcon, CreditCard, User } from "lucide-react"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
+import type { TravelPackage } from "@/lib/data"
+import { bookingMessage, formatCop, todayInBogota, waLink } from "@/lib/site"
+import { ease } from "@/lib/motion"
 
-interface BookingModalProps {
-  isOpen: boolean
-  onClose: () => void
-  packageData: any
-}
-
-export default function BookingModal({ isOpen, onClose, packageData }: BookingModalProps) {
-  const [step, setStep] = useState(1)
-  const [formData, setFormData] = useState({
-    // Información del viaje
-    startDate: null,
-    endDate: null,
-    adults: 2,
-    children: 0,
-
-    // Información personal
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    document: "",
-
-    // Información adicional
-    specialRequests: "",
-    emergencyContact: "",
-    emergencyPhone: "",
+const schema = z
+  .object({
+    startDate: z.string().min(1, "Elige la fecha de inicio"),
+    endDate: z.string().min(1, "Elige la fecha de fin"),
+    adults: z.number().int().min(1).max(8),
+    children: z.number().int().min(0).max(6),
+    name: z.string().trim().min(2, "Escribe tu nombre"),
+    phone: z.string().trim().refine((value) => {
+      const digits = value.replace(/\D/g, "")
+      return digits.length >= 7 && digits.length <= 15
+    }, "Escribe un teléfono válido"),
+    email: z.union([z.string().trim().email("Correo inválido"), z.literal("")]),
+    notes: z.string().optional(),
+  })
+  .refine((data) => data.endDate >= data.startDate, {
+    message: "La fecha de fin debe ser igual o posterior al inicio",
+    path: ["endDate"],
+  })
+  .refine((data) => data.startDate >= todayInBogota(), {
+    message: "La fecha no puede estar en el pasado",
+    path: ["startDate"],
   })
 
-  const totalPrice = packageData ? packageData.price * formData.adults : 0
-  const childrenPrice = packageData ? packageData.price * 0.7 * formData.children : 0
-  const finalTotal = totalPrice + childrenPrice
+type FormValues = z.infer<typeof schema>
 
-  const handleInputChange = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)")
+    const update = () => setDesktop(media.matches)
+    update()
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  return desktop
+}
 
-  const handleNext = () => {
-    if (step < 3) setStep(step + 1)
-  }
+function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="text-base text-ink">{label}</span>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-full border border-line text-xl text-ink disabled:opacity-40"
+          onClick={() => onChange(Math.max(min, value - 1))}
+          disabled={value <= min}
+          aria-label={`Menos ${label}`}
+        >
+          –
+        </button>
+        <span className="w-6 text-center text-lg tabular-nums">{value}</span>
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-full border border-line text-xl text-ink disabled:opacity-40"
+          onClick={() => onChange(Math.min(max, value + 1))}
+          disabled={value >= max}
+          aria-label={`Más ${label}`}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  )
+}
 
-  const handlePrevious = () => {
-    if (step > 1) setStep(step - 1)
-  }
+export default function BookingModal({
+  isOpen,
+  onClose,
+  packageData,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  packageData: TravelPackage | null
+}) {
+  const reduce = useReducedMotion()
+  const desktop = useIsDesktop()
+  const [step, setStep] = useState<1 | 2>(1)
+  const today = todayInBogota()
 
-  const handleSubmit = () => {
-    // Aquí iría la lógica para procesar la reserva
-    console.log("Datos de reserva:", formData)
-    alert("¡Reserva enviada! Te contactaremos pronto para confirmar los detalles.")
-    onClose()
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { startDate: "", endDate: "", adults: 2, children: 0, name: "", phone: "", email: "", notes: "" },
+    mode: "onSubmit",
+  })
+
+  useEffect(() => {
+    if (!isOpen) return
     setStep(1)
-  }
+    form.reset({ startDate: "", endDate: "", adults: 2, children: 0, name: "", phone: "", email: "", notes: "" })
+  }, [isOpen, packageData?.id, form])
+
+  const adults = form.watch("adults")
+  const children = form.watch("children")
+  const startDate = form.watch("startDate")
+  const total = useMemo(() => {
+    if (!packageData) return 0
+    return packageData.price * adults + packageData.price * 0.7 * children
+  }, [packageData, adults, children])
 
   if (!packageData) return null
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-gray-900">Reservar: {packageData.name}</DialogTitle>
-        </DialogHeader>
+  async function goNext() {
+    const valid = await form.trigger(["startDate", "endDate", "adults", "children"])
+    if (valid) setStep(2)
+  }
 
-        {/* Indicador de pasos */}
-        <div className="flex items-center justify-center mb-6">
-          {[1, 2, 3].map((stepNumber) => (
-            <div key={stepNumber} className="flex items-center">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
-                  step >= stepNumber ? "bg-teal-600 text-white" : "bg-gray-200 text-gray-600"
-                }`}
-              >
-                {stepNumber}
-              </div>
-              {stepNumber < 3 && (
-                <div className={`w-12 h-1 mx-2 ${step > stepNumber ? "bg-teal-600" : "bg-gray-200"}`} />
-              )}
-            </div>
-          ))}
+  function onSubmit(values: FormValues) {
+    const url = waLink(
+      bookingMessage({
+        name: packageData!.name,
+        duration: packageData!.duration,
+        start: format(parseISO(values.startDate), "dd/MM/yyyy"),
+        end: format(parseISO(values.endDate), "dd/MM/yyyy"),
+        adults: values.adults,
+        children: values.children,
+        total: formatCop(packageData!.price * values.adults + packageData!.price * 0.7 * values.children),
+        guest: values.name,
+        phone: values.phone,
+        notes: values.notes,
+      }),
+    )
+    const opened = window.open(url, "_blank", "noopener,noreferrer")
+    if (!opened) window.location.href = url
+    toast.success("Abrimos WhatsApp con tu reserva lista para enviar")
+    onClose()
+  }
+
+  const body = (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-2 md:px-0">
+        <p className="text-sm text-turquoise-ink">{packageData.subtitle}</p>
+        <p className="mt-1 text-sm text-ink-muted">{packageData.duration}</p>
+        <div className="mt-4 flex items-center gap-3 text-sm">
+          <span className={step === 1 ? "font-medium text-ink" : "text-ink-muted"}>1. Fechas</span>
+          <span className="h-px w-8 bg-line" />
+          <span className={step === 2 ? "font-medium text-ink" : "text-ink-muted"}>2. Contacto</span>
         </div>
 
-        {/* Paso 1: Información del viaje */}
-        {step === 1 && (
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-              <CalendarIcon className="mr-2 h-5 w-5 text-teal-600" />
-              Información del Viaje
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="startDate">Fecha de inicio</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start text-left font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.startDate ? format(formData.startDate, "PPP", { locale: es }) : "Seleccionar fecha"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.startDate}
-                      onSelect={(date) => handleInputChange("startDate", date)}
-                      disabled={(date) => date < new Date()}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-
-              <div>
-                <Label htmlFor="endDate">Fecha de fin</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start text-left font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.endDate ? format(formData.endDate, "PPP", { locale: es }) : "Seleccionar fecha"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.endDate}
-                      onSelect={(date) => handleInputChange("endDate", date)}
-                      disabled={(date) => date < formData.startDate}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="adults">Adultos</Label>
-                <Select
-                  value={formData.adults.toString()}
-                  onValueChange={(value) => handleInputChange("adults", Number.parseInt(value))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
-                      <SelectItem key={num} value={num.toString()}>
-                        {num} adulto{num > 1 ? "s" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="children">Niños (2-12 años)</Label>
-                <Select
-                  value={formData.children.toString()}
-                  onValueChange={(value) => handleInputChange("children", Number.parseInt(value))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[0, 1, 2, 3, 4].map((num) => (
-                      <SelectItem key={num} value={num.toString()}>
-                        {num} niño{num !== 1 ? "s" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Resumen de precio */}
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <h4 className="font-semibold mb-2">Resumen de Precio</h4>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span>
-                    {formData.adults} adulto{formData.adults > 1 ? "s" : ""}
-                  </span>
-                  <span>${totalPrice.toLocaleString()}</span>
-                </div>
-                {formData.children > 0 && (
-                  <div className="flex justify-between">
-                    <span>
-                      {formData.children} niño{formData.children > 1 ? "s" : ""} (30% desc.)
-                    </span>
-                    <span>${childrenPrice.toLocaleString()}</span>
-                  </div>
-                )}
-                <div className="border-t pt-1 flex justify-between font-bold">
-                  <span>Total</span>
-                  <span>${finalTotal.toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Paso 2: Información personal */}
-        {step === 2 && (
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-              <User className="mr-2 h-5 w-5 text-teal-600" />
-              Información Personal
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="firstName">Nombres</Label>
-                <Input
-                  id="firstName"
-                  value={formData.firstName}
-                  onChange={(e) => handleInputChange("firstName", e.target.value)}
-                  placeholder="Ingresa tus nombres"
-                />
-              </div>
-              <div>
-                <Label htmlFor="lastName">Apellidos</Label>
-                <Input
-                  id="lastName"
-                  value={formData.lastName}
-                  onChange={(e) => handleInputChange("lastName", e.target.value)}
-                  placeholder="Ingresa tus apellidos"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="email">Correo electrónico</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange("email", e.target.value)}
-                  placeholder="tu@email.com"
-                />
-              </div>
-              <div>
-                <Label htmlFor="phone">Teléfono</Label>
-                <Input
-                  id="phone"
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange("phone", e.target.value)}
-                  placeholder="+57 300 123 4567"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="document">Número de documento</Label>
-              <Input
-                id="document"
-                value={formData.document}
-                onChange={(e) => handleInputChange("document", e.target.value)}
-                placeholder="Cédula de ciudadanía"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="emergencyContact">Contacto de emergencia</Label>
-                <Input
-                  id="emergencyContact"
-                  value={formData.emergencyContact}
-                  onChange={(e) => handleInputChange("emergencyContact", e.target.value)}
-                  placeholder="Nombre completo"
-                />
-              </div>
-              <div>
-                <Label htmlFor="emergencyPhone">Teléfono de emergencia</Label>
-                <Input
-                  id="emergencyPhone"
-                  value={formData.emergencyPhone}
-                  onChange={(e) => handleInputChange("emergencyPhone", e.target.value)}
-                  placeholder="+57 300 123 4567"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="specialRequests">Solicitudes especiales</Label>
-              <Textarea
-                id="specialRequests"
-                value={formData.specialRequests}
-                onChange={(e) => handleInputChange("specialRequests", e.target.value)}
-                placeholder="Alergias alimentarias, necesidades especiales, celebraciones, etc."
-                rows={3}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Paso 3: Confirmación y pago */}
-        {step === 3 && (
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-              <CreditCard className="mr-2 h-5 w-5 text-teal-600" />
-              Confirmación y Pago
-            </h3>
-
-            {/* Resumen de la reserva */}
-            <div className="bg-gradient-to-r from-teal-50 to-orange-50 p-6 rounded-lg">
-              <h4 className="font-bold text-lg mb-4">Resumen de tu Reserva</h4>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="font-medium">Paquete:</span>
-                  <span>{packageData.name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-medium">Fechas:</span>
-                  <span>
-                    {formData.startDate && formData.endDate
-                      ? `${format(formData.startDate, "dd/MM/yyyy")} - ${format(formData.endDate, "dd/MM/yyyy")}`
-                      : "Por confirmar"}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-medium">Viajeros:</span>
-                  <span>
-                    {formData.adults} adulto{formData.adults > 1 ? "s" : ""}
-                    {formData.children > 0 ? `, ${formData.children} niño${formData.children > 1 ? "s" : ""}` : ""}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-medium">Contacto:</span>
-                  <span>
-                    {formData.firstName} {formData.lastName}
-                  </span>
-                </div>
-                <div className="border-t pt-2 flex justify-between font-bold text-lg">
-                  <span>Total a pagar:</span>
-                  <span className="text-teal-600">${finalTotal.toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Información de pago */}
-            <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg">
-              <h4 className="font-semibold text-yellow-800 mb-2">Proceso de Pago</h4>
-              <p className="text-sm text-yellow-700">
-                Al confirmar tu reserva, uno de nuestros asesores se contactará contigo en las próximas 2 horas para
-                coordinar el pago y finalizar todos los detalles de tu viaje.
-              </p>
-            </div>
-
-            <div className="text-xs text-gray-500 space-y-1">
-              <p>• Al confirmar aceptas nuestros términos y condiciones</p>
-              <p>• Puedes cancelar sin costo hasta 48 horas antes del viaje</p>
-              <p>• Todos los precios incluyen IVA</p>
-            </div>
-          </div>
-        )}
-
-        {/* Botones de navegación */}
-        <div className="flex justify-between pt-6 border-t">
-          <Button variant="outline" onClick={step === 1 ? onClose : handlePrevious} className="text-gray-600">
-            {step === 1 ? "Cancelar" : "Anterior"}
-          </Button>
-
-          {step < 3 ? (
-            <Button
-              onClick={handleNext}
-              className="bg-teal-600 hover:bg-teal-700 text-white"
-              disabled={
-                (step === 1 && (!formData.startDate || !formData.endDate)) ||
-                (step === 2 && (!formData.firstName || !formData.lastName || !formData.email || !formData.phone))
-              }
+        <AnimatePresence mode="wait">
+          {step === 1 ? (
+            <m.div
+              key="step-1"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 }}
+              transition={{ duration: 0.3, ease: ease.editorial }}
+              className="mt-6 space-y-5"
             >
-              Siguiente
-            </Button>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm text-ink">
+                  Fecha de inicio
+                  <input
+                    type="date"
+                    lang="es-CO"
+                    min={today}
+                    className="mt-1 h-12 w-full rounded-brand border border-line bg-white px-3 text-base text-ink"
+                    {...form.register("startDate")}
+                  />
+                  {form.formState.errors.startDate ? (
+                    <span className="mt-1 block text-sm text-coral">{form.formState.errors.startDate.message}</span>
+                  ) : null}
+                </label>
+                <label className="block text-sm text-ink">
+                  Fecha de fin
+                  <input
+                    type="date"
+                    lang="es-CO"
+                    min={startDate || today}
+                    className="mt-1 h-12 w-full rounded-brand border border-line bg-white px-3 text-base text-ink"
+                    {...form.register("endDate")}
+                  />
+                  {form.formState.errors.endDate ? (
+                    <span className="mt-1 block text-sm text-coral">{form.formState.errors.endDate.message}</span>
+                  ) : null}
+                </label>
+              </div>
+              <Stepper label="Adultos" value={adults} min={1} max={8} onChange={(value) => form.setValue("adults", value)} />
+              <Stepper
+                label="Niños (2-12 años)"
+                value={children}
+                min={0}
+                max={6}
+                onChange={(value) => form.setValue("children", value)}
+              />
+              <div className="rounded-brand border border-line bg-sand p-4">
+                <p className="text-sm text-ink-muted">Total estimado</p>
+                <p className="font-heading text-3xl text-ink">{formatCop(total)}</p>
+                <p className="mt-1 text-sm text-ink-muted">
+                  {adults} adulto{adults === 1 ? "" : "s"}
+                  {children > 0 ? ` · ${children} niño${children === 1 ? "" : "s"} al 70%` : ""} · por persona base {formatCop(packageData.price)}
+                </p>
+              </div>
+            </m.div>
           ) : (
-            <Button
-              onClick={handleSubmit}
-              className="bg-gradient-to-r from-teal-600 to-orange-500 hover:from-teal-700 hover:to-orange-600 text-white"
+            <m.div
+              key="step-2"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, x: -24 }}
+              transition={{ duration: 0.3, ease: ease.editorial }}
+              className="mt-6 space-y-4"
             >
-              Confirmar Reserva
-            </Button>
+              <label className="block text-sm text-ink">
+                Nombre
+                <input
+                  autoComplete="name"
+                  className="mt-1 h-12 w-full rounded-brand border border-line bg-white px-3 text-base"
+                  {...form.register("name")}
+                />
+                {form.formState.errors.name ? (
+                  <span className="mt-1 block text-sm text-coral">{form.formState.errors.name.message}</span>
+                ) : null}
+              </label>
+              <label className="block text-sm text-ink">
+                Teléfono
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="+57 300 000 0000"
+                  className="mt-1 h-12 w-full rounded-brand border border-line bg-white px-3 text-base"
+                  {...form.register("phone")}
+                />
+                {form.formState.errors.phone ? (
+                  <span className="mt-1 block text-sm text-coral">{form.formState.errors.phone.message}</span>
+                ) : null}
+              </label>
+              <label className="block text-sm text-ink">
+                Correo (opcional)
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  className="mt-1 h-12 w-full rounded-brand border border-line bg-white px-3 text-base"
+                  {...form.register("email")}
+                />
+                {form.formState.errors.email ? (
+                  <span className="mt-1 block text-sm text-coral">{form.formState.errors.email.message}</span>
+                ) : null}
+              </label>
+              <label className="block text-sm text-ink">
+                Solicitudes especiales
+                <textarea
+                  rows={3}
+                  className="mt-1 w-full rounded-brand border border-line bg-white px-3 py-3 text-base"
+                  placeholder="Alergias, celebraciones u otras notas"
+                  {...form.register("notes")}
+                />
+              </label>
+              <p className="text-sm leading-relaxed text-ink-muted">
+                El documento y el contacto de emergencia se piden al confirmar. Un asesor te contacta para coordinar el
+                pago. Cancelación sin costo hasta 48 horas antes. Precios con IVA incluido, según la información actual
+                del sitio.
+              </p>
+            </m.div>
           )}
-        </div>
+        </AnimatePresence>
+      </div>
+
+      <div className="flex gap-3 border-t border-line px-5 py-4 md:px-0" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
+        <button
+          type="button"
+          onClick={() => (step === 1 ? onClose() : setStep(1))}
+          className="h-12 flex-1 rounded-full border border-line text-base text-ink"
+        >
+          {step === 1 ? "Cancelar" : "Anterior"}
+        </button>
+        {step === 1 ? (
+          <button type="button" onClick={goNext} className="h-12 flex-1 rounded-full bg-coral text-base font-medium text-white hover:bg-coral-600">
+            Siguiente
+          </button>
+        ) : (
+          <button type="submit" className="h-12 flex-1 rounded-full bg-coral text-base font-medium text-white hover:bg-coral-600">
+            Enviar por WhatsApp
+          </button>
+        )}
+      </div>
+    </form>
+  )
+
+  if (!desktop) {
+    return (
+      <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()} shouldScaleBackground={false}>
+        <DrawerContent className="h-[92svh] rounded-t-3xl border-line bg-white">
+          <DrawerTitle className="px-5 pt-2 font-heading text-2xl font-normal text-ink">
+            Reservar: {packageData.name}
+          </DrawerTitle>
+          {body}
+        </DrawerContent>
+      </Drawer>
+    )
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] max-w-xl overflow-hidden border-line bg-white p-6">
+        <DialogHeader>
+          <DialogTitle className="pr-10 font-heading text-2xl font-normal text-ink">
+            Reservar: {packageData.name}
+          </DialogTitle>
+        </DialogHeader>
+        {body}
       </DialogContent>
     </Dialog>
   )
