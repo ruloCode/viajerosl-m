@@ -1,229 +1,92 @@
 "use client"
 
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Calendar, Users, MapPin, Check, Star } from "lucide-react"
-import BookingModal from "./booking-modal"
+import Image from "next/image"
+import { Check } from "lucide-react"
+import { packages, type TravelPackage } from "@/lib/data"
+import { formatCop } from "@/lib/site"
+import { SectionHeading } from "@/components/section-heading"
+import { WhatsAppButton } from "@/components/whatsapp-button"
+import BookingModal from "@/components/booking-modal"
+import { cn } from "@/lib/utils"
 
 export default function Packages() {
-  const [selectedPackage, setSelectedPackage] = useState(null)
-  const [isBookingOpen, setIsBookingOpen] = useState(false)
-
-  const packages = [
-    {
-      id: 1,
-      name: "Escapada a Juanchaco",
-      subtitle: "Relax y Naturaleza",
-      duration: "3 días / 2 noches",
-      price: 450000,
-      originalPrice: 550000,
-      rating: 4.9,
-      reviews: 127,
-      image: "/placeholder.svg?height=250&width=400",
-      badge: "Más Popular",
-      badgeColor: "bg-orange-500",
-      includes: [
-        "Transporte desde Buenaventura",
-        "Alojamiento en cabaña frente al mar",
-        "Todas las comidas",
-        "Tour de avistamiento de ballenas incluido",
-        "Tour de manglares en lancha",
-        "Cata de viche en Museo Vivo",
-        "Actividades acuáticas",
-        "Guía local especializado",
-      ],
-      highlights: ["Playa privada", "Avistamiento garantizado", "Gastronomía local"],
-    },
-    {
-      id: 2,
-      name: "Aventura en Bahía Málaga",
-      subtitle: "Ecoturismo Premium",
-      duration: "4 días / 3 noches",
-      price: 680000,
-      originalPrice: 780000,
-      rating: 5.0,
-      reviews: 89,
-      image: "/placeholder.svg?height=250&width=400",
-      badge: "Recomendado",
-      badgeColor: "bg-teal-600",
-      includes: [
-        "Transporte aéreo y marítimo",
-        "Hospedaje en ecolodge",
-        "Pensión completa",
-        "Buceo con snorkel",
-        "Caminatas ecológicas",
-        "Observación de fauna",
-        "Seguro de viaje",
-      ],
-      highlights: ["Biodiversidad única", "Experiencia premium", "Grupos pequeños"],
-    },
-    {
-      id: 3,
-      name: "Inmersión Cultural",
-      subtitle: "Turismo Comunitario",
-      duration: "5 días / 4 noches",
-      price: 520000,
-      originalPrice: 620000,
-      rating: 4.8,
-      reviews: 156,
-      image: "/placeholder.svg?height=250&width=400",
-      badge: "Auténtico",
-      badgeColor: "bg-green-600",
-      includes: [
-        "Estadía con familias locales",
-        "Talleres de artesanías",
-        "Clases de cocina tradicional",
-        "Participación en festivales",
-        "Intercambio cultural",
-        "Productos artesanales incluidos",
-      ],
-      highlights: ["Experiencia auténtica", "Apoyo comunitario", "Intercambio cultural"],
-    },
-  ]
-
-  const handleBooking = (packageData) => {
-    setSelectedPackage(packageData)
-    setIsBookingOpen(true)
-  }
+  const [selected, setSelected] = useState<TravelPackage | null>(null)
 
   return (
-    <section id="paquetes" className="py-20 bg-white">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-brand-blue mb-4">
-            Paquetes Completos de
-            <span className="text-brand-turquoise"> Múltiples Días </span>
-          </h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Experiencias completas de varios días que combinan múltiples tours, alojamiento y todas las comodidades para
-            una aventura inolvidable en el Pacífico.
-          </p>
-        </div>
+    <section id="paquetes" className="section-y bg-white">
+      <div className="container-lm">
+        <SectionHeading eyebrow="Varios días" title="Paquetes completos">
+          Experiencias de varios días que combinan tours, alojamiento y las comodidades para una aventura en el
+          Pacífico.
+        </SectionHeading>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {packages.map((pkg) => (
-            <Card
-              key={pkg.id}
-              className="group hover:shadow-2xl transition-all duration-300 overflow-hidden border-0 shadow-lg"
-            >
-              {/* Imagen y badge */}
-              <div className="relative overflow-hidden">
-                <img
-                  src={pkg.image || "/placeholder.svg"}
-                  alt={pkg.name}
-                  className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <Badge className={`absolute top-4 left-4 ${pkg.badgeColor} text-white`}>{pkg.badge}</Badge>
-                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1">
-                  <div className="flex items-center">
-                    <Star className="h-4 w-4 text-brand-yellow mr-1" />
-                    <span className="font-semibold text-sm">{pkg.rating}</span>
-                    <span className="text-gray-500 text-xs ml-1">({pkg.reviews})</span>
-                  </div>
+        <div className="mt-10 grid gap-5 lg:grid-cols-3">
+          {packages.map((pkg) => {
+            const featured = pkg.id === 2
+            return (
+              <article
+                key={pkg.id}
+                className={cn(
+                  "flex flex-col overflow-hidden rounded-brand border bg-white shadow-e1 transition duration-200 ease-standard md:hover:-translate-y-0.5 md:hover:shadow-e2",
+                  featured ? "border-ink" : "border-line",
+                )}
+              >
+                <div className="relative aspect-[16/10] bg-ink">
+                  <Image
+                    src={pkg.image.src}
+                    alt={pkg.image.alt}
+                    fill
+                    placeholder="blur"
+                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    className="object-cover"
+                  />
+                  <span className="absolute left-3 top-3 rounded-full bg-sand px-3 py-1 text-sm text-ink">{pkg.badge}</span>
+                  <span className="absolute right-3 top-3 rounded-full bg-ink/80 px-3 py-1 text-sm text-sun">
+                    ★ {pkg.rating.toFixed(1)}
+                  </span>
                 </div>
-              </div>
-
-              <CardHeader className="pb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <CardTitle className="text-xl font-bold text-gray-900">{pkg.name}</CardTitle>
-                  <div className="flex items-center text-gray-500">
-                    <Calendar className="h-4 w-4 mr-1" />
-                    <span className="text-sm">{pkg.duration}</span>
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="font-heading text-2xl font-medium text-ink">{pkg.name}</h3>
+                    <p className="shrink-0 text-sm text-ink-muted">{pkg.duration}</p>
                   </div>
-                </div>
-                <p className="text-teal-600 font-medium">{pkg.subtitle}</p>
-              </CardHeader>
-
-              <CardContent className="pt-0">
-                {/* Precio */}
-                <div className="mb-4">
-                  <div className="flex items-baseline">
-                    <span className="text-3xl font-bold text-brand-blue">${pkg.price.toLocaleString()}</span>
-                    <span className="text-lg text-gray-500 line-through ml-2">
-                      ${pkg.originalPrice.toLocaleString()}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-600">Por persona</p>
-                </div>
-
-                {/* Highlights */}
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
-                    {pkg.highlights.map((highlight, idx) => (
-                      <span
-                        key={idx}
-                        className="bg-brand-turquoise/10 text-brand-turquoise px-2 py-1 rounded-full text-xs"
-                      >
-                        {highlight}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Incluye */}
-                <div className="mb-6">
-                  <h4 className="font-semibold text-gray-900 mb-2">Incluye:</h4>
-                  <ul className="space-y-1">
-                    {pkg.includes.slice(0, 4).map((item, idx) => (
-                      <li key={idx} className="flex items-start text-sm text-gray-600">
-                        <Check className="h-4 w-4 text-brand-turquoise mr-2 mt-0.5 flex-shrink-0" />
+                  <p className="mt-1 text-turquoise-ink">{pkg.subtitle}</p>
+                  <p className="mt-4 font-heading text-4xl text-ink">{formatCop(pkg.price)}</p>
+                  <p className="text-sm text-ink-muted">
+                    Por persona · <span className="line-through">{formatCop(pkg.originalPrice)}</span>
+                  </p>
+                  <ul className="mt-4 space-y-2">
+                    {pkg.includes.map((item) => (
+                      <li key={item} className="flex gap-2 text-sm text-ink">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-turquoise-ink" aria-hidden />
                         {item}
                       </li>
                     ))}
-                    {pkg.includes.length > 4 && (
-                      <li className="text-sm text-brand-turquoise font-medium">
-                        +{pkg.includes.length - 4} servicios más
-                      </li>
-                    )}
                   </ul>
+                  <div className="mt-6 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(pkg)}
+                      className="h-12 rounded-full bg-coral font-medium text-white hover:bg-coral-600"
+                    >
+                      Reservar este paquete
+                    </button>
+                    <WhatsAppButton
+                      variant="quiet"
+                      context={{ kind: "package", name: pkg.name, duration: pkg.duration }}
+                      className="w-full"
+                    >
+                      Preguntar por WhatsApp
+                    </WhatsAppButton>
+                  </div>
                 </div>
-
-                {/* Botones */}
-                <div className="space-y-2">
-                  <Button
-                    className="w-full bg-brand-turquoise hover:bg-teal-700 text-white"
-                    onClick={() => window.open(`https://wa.me/573215801141?text=¡Hola! Me interesa el paquete "${pkg.name}" por ${pkg.duration}. ¿Podrían darme más información?`, '_blank')}
-                  >
-                    <Users className="mr-2 h-4 w-4" />
-                    Reservar Ahora
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="w-full text-brand-turquoise border-brand-turquoise hover:bg-brand-turquoise/10"
-                    onClick={() => window.open(`https://wa.me/573215801141?text=¡Hola! Quisiera conocer más detalles sobre el paquete "${pkg.name}". ¿Podrían ayudarme?`, '_blank')}
-                  >
-                    <MapPin className="mr-2 h-4 w-4" />
-                    Ver Detalles
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Información adicional */}
-        <div className="mt-16 bg-brand-turquoise/5 rounded-2xl p-8">
-          <div className="text-center">
-            <h3 className="text-2xl font-bold text-brand-blue mb-4">¿Necesitas algo personalizado?</h3>
-            <p className="text-brand-blue mb-6 max-w-2xl mx-auto">
-              Creamos experiencias únicas adaptadas a tus necesidades. Grupos familiares, celebraciones especiales,
-              viajes corporativos y más.
-            </p>
-            <Button
-              size="lg"
-              variant="outline"
-              className="bg-white text-brand-turquoise border-brand-turquoise hover:bg-brand-turquoise/10"
-              onClick={() => window.open('https://wa.me/573215801141?text=¡Hola! Me gustaría solicitar una cotización personalizada para un viaje al Pacífico colombiano. ¿Podrían ayudarme?', '_blank')}
-            >
-              Solicitar Cotización Personalizada
-            </Button>
-          </div>
+              </article>
+            )
+          })}
         </div>
       </div>
-
-      <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} packageData={selectedPackage} />
+      <BookingModal isOpen={Boolean(selected)} onClose={() => setSelected(null)} packageData={selected} />
     </section>
   )
 }

@@ -1,120 +1,87 @@
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { MapPin, Clock, Star } from "lucide-react"
+"use client"
+
+import { useRef, useState } from "react"
 import Image from "next/image"
+import { destinations } from "@/lib/data"
+import { destinationMessage, waLink } from "@/lib/site"
+import { SectionHeading } from "@/components/section-heading"
+import { cn } from "@/lib/utils"
 
 export default function Destinations() {
-  const destinations = [
-    {
-      name: "Juanchaco",
-      description:
-        "Playa paradisíaca con aguas cristalinas y arena negra volcánica. Perfecto para relajarse y disfrutar de la naturaleza.",
-      image: "/placeholder.svg?height=300&width=400",
-      duration: "2-3 días",
-      rating: 4.9,
-      highlights: ["Playa virgen", "Avistamiento de ballenas", "Gastronomía local"],
-    },
-    {
-      name: "Bahía Málaga",
-      description:
-        "Santuario natural donde las ballenas jorobadas llegan a reproducirse. Una experiencia única e inolvidable.",
-      image: "/placeholder.svg?height=300&width=400",
-      duration: "3-4 días",
-      rating: 5.0,
-      highlights: ["Ballenas jorobadas", "Biodiversidad marina", "Ecoturismo"],
-    },
-    {
-      name: "Ladrilleros",
-      description: "Comunidad afrodescendiente con rica cultura y tradiciones. Ideal para el turismo comunitario.",
-      image: "/placeholder.svg?height=300&width=400",
-      duration: "2-3 días",
-      rating: 4.8,
-      highlights: ["Cultura afrocolombiana", "Artesanías", "Música tradicional"],
-    },
-    {
-      name: "Isla Gorgona",
-      description:
-        "Parque Nacional Natural con increíble biodiversidad marina y terrestre. Paraíso para los amantes del buceo.",
-      image: "/placeholder.svg?height=300&width=400",
-      duration: "4-5 días",
-      rating: 4.9,
-      highlights: ["Buceo", "Fauna endémica", "Investigación marina"],
-    },
-  ]
+  const scroller = useRef<HTMLDivElement>(null)
+  const [dot, setDot] = useState(0)
 
   return (
-    <section id="destinos" className="py-20 bg-gray-50">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-brand-blue mb-4">
-            Destinos que te
-            <span className="text-brand-turquoise"> Enamorarán</span>
-          </h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Explora los rincones más hermosos del Pacífico colombiano, donde la naturaleza y la cultura se encuentran
-            para crear experiencias únicas.
-          </p>
-        </div>
+    <section id="destinos" className="section-y bg-white">
+      <div className="container-lm">
+        <SectionHeading eyebrow="El mapa" title="Destinos que te enamorarán">
+          Explora los rincones más hermosos del Pacífico colombiano, donde la naturaleza y la cultura se encuentran
+          para crear experiencias únicas.
+        </SectionHeading>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {destinations.map((destination, index) => (
-            <Card key={index} className="group hover:shadow-xl transition-all duration-300 overflow-hidden">
-              <div className="relative overflow-hidden">
-                <Image
-                  src={destination.image || "/placeholder.svg"}
-                  alt={destination.name}
-                  width={400}
-                  height={300}
-                  className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1 flex items-center">
-                  <Star className="h-4 w-4 text-brand-yellow mr-1" />
-                  <span className="text-sm font-semibold">{destination.rating}</span>
-                </div>
+        <div
+          ref={scroller}
+          className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 no-scrollbar lg:grid lg:grid-cols-4 lg:overflow-visible"
+          onScroll={(event) => {
+            const el = event.currentTarget
+            setDot(Math.round(el.scrollLeft / (el.clientWidth * 0.78)))
+          }}
+          tabIndex={0}
+          aria-label="Destinos"
+        >
+          {destinations.map((destination) => (
+            <article
+              key={destination.name}
+              className="group relative aspect-[3/4] w-[78%] shrink-0 snap-start overflow-hidden rounded-brand bg-ink lg:w-auto"
+            >
+              <Image
+                src={destination.image.src}
+                alt={destination.image.alt}
+                fill
+                placeholder="blur"
+                sizes="(min-width: 1024px) 25vw, 80vw"
+                className="object-cover transition duration-700 ease-editorial md:group-hover:scale-[1.04]"
+                style={{ objectPosition: destination.image.position ?? "center" }}
+              />
+              <div className="absolute inset-0 bg-ink/45" />
+              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                <p className="text-sm text-sun">★ {destination.rating.toFixed(1)}</p>
+                <h3 className="mt-1 font-heading text-[30px] font-medium leading-none">{destination.name}</h3>
+                <p className="mt-2 text-sm text-white/80">{destination.duration}</p>
+                <p className="mt-3 max-h-0 overflow-hidden text-sm leading-relaxed text-white/90 transition-all duration-300 ease-editorial md:group-hover:max-h-40">
+                  {destination.description}
+                </p>
+                <a
+                  href={waLink(destinationMessage(destination.name))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-event="whatsapp_click"
+                  data-context="destination"
+                  className="mt-4 inline-flex h-11 items-center text-sm font-medium text-white underline-offset-4 hover:underline"
+                >
+                  Preguntar por {destination.name}
+                </a>
               </div>
-
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xl font-bold text-gray-900">{destination.name}</h3>
-                  <div className="flex items-center text-gray-500">
-                    <Clock className="h-4 w-4 mr-1" />
-                    <span className="text-sm">{destination.duration}</span>
-                  </div>
-                </div>
-
-                <p className="text-gray-600 mb-4 text-sm leading-relaxed">{destination.description}</p>
-
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
-                    {destination.highlights.map((highlight, idx) => (
-                      <span
-                        key={idx}
-                        className="bg-brand-turquoise/10 text-brand-turquoise px-2 py-1 rounded-full text-xs font-medium"
-                      >
-                        {highlight}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <Button className="w-full bg-brand-turquoise hover:bg-teal-700 text-white">
-                  <MapPin className="mr-2 h-4 w-4" />
-                  Explorar Destino
-                </Button>
-              </CardContent>
-            </Card>
+            </article>
           ))}
         </div>
-
-        <div className="text-center mt-12">
-          <Button
-            size="lg"
-            variant="outline"
-            className="bg-white text-brand-turquoise border-brand-turquoise hover:bg-teal-50"
-          >
-            Ver Todos los Destinos
-          </Button>
+        <div className="mt-4 flex justify-center gap-1.5 lg:hidden" aria-hidden>
+          {destinations.map((destination, index) => (
+            <span key={destination.name} className={cn("h-1.5 rounded-full bg-ink", index === dot ? "w-4" : "w-1.5 opacity-30")} />
+          ))}
         </div>
+        <p className="mt-8 text-sm text-ink-muted">
+          También salimos hacia Nuquí y El Valle.{" "}
+          <a
+            className="text-turquoise-ink underline-offset-4 hover:underline"
+            href={waLink(destinationMessage("Nuquí o El Valle"))}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Cuéntanos a dónde quieres ir
+          </a>
+          .
+        </p>
       </div>
     </section>
   )
