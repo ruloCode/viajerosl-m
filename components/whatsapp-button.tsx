@@ -1,6 +1,7 @@
 "use client"
 
 import { m, useReducedMotion } from "framer-motion"
+import { ctaGlow } from "@/lib/surfaces"
 import { waLink, generalMessage, tourMessage, packageMessage, type BookingDetails, bookingMessage } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -38,10 +39,13 @@ export function WhatsAppIcon({ className }: { className?: string }) {
 }
 
 const variants = {
-  primary:
-    "bg-coral text-white hover:bg-coral-600 hover:-translate-y-0.5 shadow-none",
-  ghost: "border border-white text-white hover:bg-white/10",
-  quiet: "border border-line bg-white text-ink hover:border-ink/30 hover:-translate-y-0.5",
+  primary: cn(
+    "bg-coral text-white hover:bg-coral-600",
+    ctaGlow,
+  ),
+  ghost: "border border-white/30 text-white hover:bg-white/10",
+  quiet:
+    "border border-[#17262C]/10 bg-white text-ink shadow-[0_1px_2px_rgba(23,38,44,0.04)] hover:-translate-y-0.5 hover:border-[#17262C]/20",
 }
 
 export function WhatsAppButton({

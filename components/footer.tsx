@@ -77,7 +77,7 @@ export default function Footer() {
             rel="noopener noreferrer"
             data-event="whatsapp_click"
             data-context="general"
-            className="mt-6 inline-flex h-11 items-center rounded-full bg-coral px-5 text-sm font-medium text-white hover:bg-coral-600"
+            className="mt-6 inline-flex h-11 items-center rounded-full bg-coral px-5 text-sm font-medium text-white shadow-[0_8px_20px_-6px_rgba(200,67,26,0.5)] transition duration-300 hover:-translate-y-0.5 hover:bg-coral-600 hover:shadow-[0_12px_26px_-6px_rgba(200,67,26,0.65)]"
           >
             Recibe novedades por WhatsApp
           </a>

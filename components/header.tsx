@@ -82,8 +82,10 @@ export default function Header() {
   return (
     <m.header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-colors duration-300",
-        solid ? "border-b border-line bg-sand/90 backdrop-blur-md" : "bg-transparent",
+        "fixed inset-x-0 top-0 z-40 transition-all duration-500 ease-luxury",
+        solid
+          ? "border-b border-[#17262C]/[.08] bg-[#F7F3EC]/[.85] shadow-[0_8px_30px_-12px_rgba(23,38,44,0.12)] backdrop-blur-xl"
+          : "border-b border-transparent bg-transparent",
       )}
       animate={{ y: hidden && !open ? "-100%" : "0%" }}
       transition={{ duration: reduce ? 0.15 : 0.3, ease: ease.standard }}
