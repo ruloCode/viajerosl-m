@@ -17,7 +17,8 @@ const stats = [
   { value: 8, suffix: "", label: "Años" },
 ]
 
-const posterAlt = "Cascada entre la selva costera de Bahía Málaga, con el Pacífico en primer plano"
+const HERO_MEDIA_VERSION = "2"
+const posterAlt = "Ballena jorobada golpeando la superficie del mar con la cola"
 
 function Counter({ value, suffix }: { value: number; suffix: string }) {
   const reduce = useReducedMotion()
@@ -100,8 +101,12 @@ export default function Hero() {
   const [motionReady, setMotionReady] = useState(false)
   const playIntro = reveal === "go"
   const showBackgroundVideo = motionReady && !reduce
-  const backgroundSrc = desktop ? "/videos/hero-desktop.mp4" : "/videos/hero-mobile.mp4"
-  const backgroundPoster = desktop ? "/videos/hero-desktop-poster.jpg" : "/videos/hero-mobile-poster.jpg"
+  const backgroundSrc = desktop
+    ? `/videos/hero-desktop.mp4?v=${HERO_MEDIA_VERSION}`
+    : `/videos/hero-mobile.mp4?v=${HERO_MEDIA_VERSION}`
+  const backgroundPoster = desktop
+    ? `/videos/hero-desktop-poster.jpg?v=${HERO_MEDIA_VERSION}`
+    : `/videos/hero-mobile-poster.jpg?v=${HERO_MEDIA_VERSION}`
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)")
@@ -187,7 +192,7 @@ export default function Hero() {
         style={mediaStyle}
       >
         <Image
-          src="/videos/hero-desktop-poster.jpg"
+          src={`/videos/hero-desktop-poster.jpg?v=${HERO_MEDIA_VERSION}`}
           alt={posterAlt}
           fill
           priority
@@ -195,7 +200,7 @@ export default function Hero() {
           className="pointer-events-none hidden object-cover md:block"
         />
         <Image
-          src="/videos/hero-mobile-poster.jpg"
+          src={`/videos/hero-mobile-poster.jpg?v=${HERO_MEDIA_VERSION}`}
           alt={posterAlt}
           fill
           priority

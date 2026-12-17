@@ -141,9 +141,23 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container-lm flex flex-col gap-2 py-6 text-sm text-white/60 md:flex-row md:justify-between">
-          <p>© {new Date().getFullYear()} Viajeros L&amp;M. Todos los derechos reservados.</p>
-          <p>Pacífico colombiano, Valle del Cauca</p>
+        <div className="container-lm flex flex-col gap-2 py-6 text-sm text-white/60">
+          <div className="flex flex-col gap-2 md:flex-row md:justify-between">
+            <p>© {new Date().getFullYear()} Viajeros L&amp;M. Todos los derechos reservados.</p>
+            <p>Pacífico colombiano, Valle del Cauca</p>
+          </div>
+          <p className="text-[13px] leading-relaxed text-white/45">
+            Video del hero:{" "}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:032_Humpback_whale_lobtailing_in_slow_motion_Video_by_Giles_Laurent.webm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-white/25 underline-offset-[3px] transition-colors duration-200 hover:text-white/75 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+            >
+              Giles Laurent
+            </a>{" "}
+            (CC BY-SA 4.0)
+          </p>
         </div>
       </div>
     </footer>
