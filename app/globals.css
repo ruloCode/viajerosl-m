@@ -153,16 +153,32 @@ html[data-intro="off"] .intro-loader {
   animation-play-state: paused;
 }
 
+@keyframes hero-scroll-dot {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, 28px);
+  }
+}
+
+.hero-scroll-dot {
+  animation: hero-scroll-dot 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .intro-loader {
+  .intro-loader,
+  .hero-scroll {
     display: none !important;
   }
 
-  .marquee-track {
+  .marquee-track,
+  .hero-scroll-dot {
     animation: none !important;
   }
 }
