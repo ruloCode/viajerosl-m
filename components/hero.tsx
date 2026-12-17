@@ -18,7 +18,46 @@ const stats = [
   { value: 8, suffix: "", label: "Años" },
 ]
 
-const backgroundVideoSrc = `https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1`
+function backgroundVideoSrc(origin: string) {
+  return `https://www.youtube.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`
+}
+
+function readPlayerState(data: unknown) {
+  let payload = data
+  if (typeof data === "string") {
+    try {
+      payload = JSON.parse(data)
+    } catch {
+      return null
+    }
+  }
+  if (!payload || typeof payload !== "object") return null
+  const message = payload as { event?: string; info?: number | { playerState?: number } }
+  if (message.event === "onStateChange" && typeof message.info === "number") return message.info
+  if (
+    message.event === "infoDelivery" &&
+    message.info &&
+    typeof message.info === "object" &&
+    typeof message.info.playerState === "number"
+  ) {
+    return message.info.playerState
+  }
+  return null
+}
+
+function postToPlayer(iframe: HTMLIFrameElement | null, payload: Record<string, unknown>) {
+  iframe?.contentWindow?.postMessage(
+    JSON.stringify({ id: "hero-bg-video", channel: "widget", ...payload }),
+    "*",
+  )
+}
+
+function kickPlayback(iframe: HTMLIFrameElement | null) {
+  postToPlayer(iframe, { event: "listening" })
+  postToPlayer(iframe, { event: "command", func: "mute", args: [] })
+  postToPlayer(iframe, { event: "command", func: "playVideo", args: [] })
+  postToPlayer(iframe, { event: "command", func: "addEventListener", args: ["onStateChange"] })
+}
 
 function Counter({ value, suffix }: { value: number; suffix: string }) {
   const reduce = useReducedMotion()
@@ -88,10 +127,13 @@ function Rise({
 export default function Hero() {
   const reduce = useReducedMotion()
   const [showVideo, setShowVideo] = useState(false)
-  const [videoOn, setVideoOn] = useState(false)
+  const [origin, setOrigin] = useState("")
+  const [posterOn, setPosterOn] = useState(true)
   const [reveal, setReveal] = useState<"pending" | "static" | "go">("pending")
   const sectionRef = useRef<HTMLElement>(null)
   const videoButtonRef = useRef<HTMLButtonElement>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const revealTimer = useRef<number | null>(null)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] })
   const mediaY = useTransform(scrollYProgress, [0, 1], ["0%", "2%"])
   const mediaScale = useTransform(scrollYProgress, [0, 1], [1.08, 1.06])
@@ -104,6 +146,13 @@ export default function Hero() {
 
   useEffect(() => {
     setMotionReady(true)
+    setOrigin(window.location.origin)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (revealTimer.current != null) window.clearTimeout(revealTimer.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -135,66 +184,34 @@ export default function Hero() {
   }, [reduce])
 
   useEffect(() => {
-    if (!allowVideo || videoOn) return
-    const iframe = document.getElementById("hero-bg-video") as HTMLIFrameElement | null
-    if (!iframe) return
-
-    const readState = (data: unknown) => {
-      let payload = data
-      if (typeof data === "string") {
-        try {
-          payload = JSON.parse(data)
-        } catch {
-          return null
-        }
-      }
-      if (!payload || typeof payload !== "object") return null
-      const message = payload as { event?: string; info?: number | { playerState?: number } }
-      if (message.event === "onStateChange" && typeof message.info === "number") return message.info
-      if (
-        message.event === "infoDelivery" &&
-        message.info &&
-        typeof message.info === "object" &&
-        typeof message.info.playerState === "number"
-      ) {
-        return message.info.playerState
-      }
-      return null
-    }
+    if (!allowVideo || !origin) return
 
     const onMessage = (event: MessageEvent) => {
       if (!String(event.origin).includes("youtube")) return
-      if (readState(event.data) === 1) setVideoOn(true)
+      if (readPlayerState(event.data) === 1) setPosterOn(false)
     }
 
-    const post = (payload: Record<string, unknown>) => {
-      iframe.contentWindow?.postMessage(
-        JSON.stringify({ id: "hero-bg-video", channel: "widget", ...payload }),
-        "*",
-      )
-    }
-    const listen = () => {
-      post({ event: "listening" })
-      post({ event: "command", func: "addEventListener", args: ["onStateChange"] })
+    const onGesture = () => {
+      kickPlayback(iframeRef.current)
+      window.removeEventListener("touchstart", onGesture)
+      window.removeEventListener("pointerdown", onGesture)
     }
 
     window.addEventListener("message", onMessage)
-    iframe.addEventListener("load", listen)
-    const started = window.performance.now()
-    const poll = window.setInterval(() => {
-      if (window.performance.now() - started > 12000) {
-        window.clearInterval(poll)
-        return
-      }
-      listen()
-    }, 700)
-    listen()
+    window.addEventListener("touchstart", onGesture, { passive: true })
+    window.addEventListener("pointerdown", onGesture, { passive: true })
     return () => {
       window.removeEventListener("message", onMessage)
-      iframe.removeEventListener("load", listen)
-      window.clearInterval(poll)
+      window.removeEventListener("touchstart", onGesture)
+      window.removeEventListener("pointerdown", onGesture)
     }
-  }, [allowVideo, videoOn])
+  }, [allowVideo, origin])
+
+  const onIframeLoad = () => {
+    kickPlayback(iframeRef.current)
+    if (revealTimer.current != null) window.clearTimeout(revealTimer.current)
+    revealTimer.current = window.setTimeout(() => setPosterOn(false), 1500)
+  }
 
   useEffect(() => {
     if (!showVideo) return
@@ -221,9 +238,25 @@ export default function Hero() {
   return (
     <section id="inicio" ref={sectionRef} className="relative min-h-[100svh] overflow-hidden bg-ink text-white">
       <m.div
-        className={cn("absolute inset-0 origin-center", !reduce && "scale-[1.08]")}
+        className={cn("absolute inset-0 origin-center bg-ink", !reduce && "scale-[1.08]")}
         style={mediaStyle}
       >
+        {allowVideo && origin ? (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden bg-ink">
+            <iframe
+              ref={iframeRef}
+              id="hero-bg-video"
+              src={backgroundVideoSrc(origin)}
+              title="Bahía Málaga, video de fondo"
+              tabIndex={-1}
+              aria-hidden
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              onLoad={onIframeLoad}
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-[177.78svh] min-w-full -translate-x-1/2 -translate-y-1/2 scale-[1.15] border-0 opacity-100"
+            />
+          </div>
+        ) : null}
         <Image
           src={heroImage.src}
           alt={heroImage.alt}
@@ -231,26 +264,12 @@ export default function Hero() {
           priority
           placeholder="blur"
           sizes="100vw"
-          className="object-cover"
+          className={cn(
+            "pointer-events-none z-10 object-cover transition-opacity duration-700 ease-out",
+            allowVideo && origin && !posterOn ? "opacity-0" : "opacity-100",
+          )}
           style={{ objectPosition: heroImage.position }}
         />
-        {allowVideo ? (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <iframe
-              id="hero-bg-video"
-              src={backgroundVideoSrc}
-              title="Bahía Málaga, video de fondo"
-              tabIndex={-1}
-              aria-hidden
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              className={cn(
-                "pointer-events-none absolute left-1/2 top-1/2 aspect-video h-[56.25vw] min-h-full w-[177.78vh] min-w-full -translate-x-1/2 -translate-y-1/2 scale-110 border-0 transition-opacity duration-1000 ease-out",
-                videoOn ? "opacity-100" : "opacity-0",
-              )}
-            />
-          </div>
-        ) : null}
       </m.div>
 
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(23,38,44,0.46)_0%,rgba(23,38,44,0.08)_18%,rgba(23,38,44,0)_36%,rgba(23,38,44,0.12)_56%,rgba(23,38,44,0.62)_78%,rgba(23,38,44,0.88)_100%)]" />
