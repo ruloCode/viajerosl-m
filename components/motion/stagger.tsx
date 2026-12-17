@@ -1,55 +1,41 @@
 "use client"
 
-import { Children } from "react"
 import { m, useReducedMotion } from "framer-motion"
-import { ease, viewport } from "@/lib/motion"
+import { cardViewport, ease } from "@/lib/motion"
+import { cardHover, cardSurface } from "@/lib/surfaces"
 import { cn } from "@/lib/utils"
 
-export function Stagger({
+export function CardReveal({
   children,
   className,
+  index = 0,
+  columns = 3,
 }: {
   children: React.ReactNode
   className?: string
+  index?: number
+  columns?: number
 }) {
   const reduce = useReducedMotion()
-  const items = Children.toArray(children)
+  const span = Math.max(1, columns)
 
   return (
     <m.div
-      className={className}
-      initial="hidden"
-      whileInView="show"
-      viewport={viewport}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.08 } } }}
+      className={cn("h-full", className)}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={cardViewport}
+      transition={{
+        duration: reduce ? 0.2 : 0.7,
+        ease: ease.luxury,
+        delay: reduce ? 0 : (index % span) * 0.07,
+      }}
     >
-      {items.map((child, index) => (
-        <m.div
-          key={index}
-          variants={{
-            hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 24 },
-            show: {
-              opacity: 1,
-              y: 0,
-              transition: {
-                duration: reduce ? 0.2 : 0.7,
-                ease: ease.editorial,
-                delay: reduce ? 0 : Math.min(index, 5) * 0.08,
-              },
-            },
-          }}
-        >
-          {child}
-        </m.div>
-      ))}
+      {children}
     </m.div>
   )
 }
 
 export function cardHoverClass(className?: string) {
-  return cn(
-    "transition-[transform,box-shadow,border-color] duration-200 ease-standard",
-    "md:hover:-translate-y-0.5 md:hover:shadow-e2 md:hover:border-ink/20",
-    className,
-  )
+  return cn(cardSurface, cardHover, className)
 }

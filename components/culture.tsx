@@ -1,5 +1,6 @@
 import { Music, Utensils, Palette } from "lucide-react"
 import { culturalAspects, cultureImage } from "@/lib/data"
+import { CardReveal } from "@/components/motion/stagger"
 import { ParallaxImage } from "@/components/motion/parallax-image"
 import { SectionHeading } from "@/components/section-heading"
 
@@ -7,8 +8,9 @@ const icons = [Music, Utensils, Palette]
 
 export default function Culture() {
   return (
-    <section id="cultura" className="section-y bg-ocean text-white">
-      <div className="container-lm">
+    <section id="cultura" className="section-y relative overflow-hidden bg-[#17262C] text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(0,178,172,0.2),transparent_52%),radial-gradient(ellipse_at_85%_100%,rgba(200,67,26,0.16),transparent_46%)]" />
+      <div className="container-lm relative">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <ParallaxImage
             image={cultureImage}
@@ -34,27 +36,29 @@ export default function Culture() {
             <p className="text-sm text-white/80">Etnias, distintas culturas del territorio</p>
             <a
               href="#paquetes"
-              className="mt-8 inline-flex h-12 items-center rounded-full bg-coral px-5 font-medium text-white hover:bg-coral-600"
+              className="mt-8 inline-flex h-12 items-center rounded-full bg-coral px-5 font-medium text-white shadow-[0_8px_20px_-6px_rgba(200,67,26,0.5)] transition duration-300 hover:-translate-y-0.5 hover:bg-coral-600 hover:shadow-[0_12px_26px_-6px_rgba(200,67,26,0.65)]"
             >
               Conoce nuestras experiencias culturales
             </a>
           </div>
         </div>
 
-        <div className="mt-16 grid gap-5 md:grid-cols-3">
+        <div className="mt-16 grid items-stretch gap-7 md:grid-cols-3">
           {culturalAspects.map((aspect, index) => {
             const Icon = icons[index] ?? Music
             return (
-              <article key={aspect.title} className="overflow-hidden rounded-brand border border-white/15">
-                <ParallaxImage image={aspect.image} sizes="(min-width: 768px) 30vw, 100vw" className="aspect-[4/3]" />
-                <div className="p-5">
-                  <h3 className="flex items-center gap-2 font-heading text-2xl font-medium">
-                    <Icon className="h-5 w-5 text-sun" aria-hidden />
-                    {aspect.title}
-                  </h3>
-                  <p className="mt-3 text-white/80">{aspect.description}</p>
-                </div>
-              </article>
+              <CardReveal key={aspect.title} index={index} columns={3}>
+                <article className="flex h-full flex-col overflow-hidden rounded-brand border border-white/[.12] bg-white/[0.06] shadow-[0_20px_50px_-28px_rgba(0,0,0,0.7)] backdrop-blur-md">
+                  <ParallaxImage image={aspect.image} sizes="(min-width: 768px) 30vw, 100vw" className="aspect-[4/3]" />
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="flex items-center gap-2 font-heading text-2xl font-medium">
+                      <Icon className="h-5 w-5 text-sun" aria-hidden />
+                      {aspect.title}
+                    </h3>
+                    <p className="mt-auto pt-5 text-white/80">{aspect.description}</p>
+                  </div>
+                </article>
+              </CardReveal>
             )
           })}
         </div>

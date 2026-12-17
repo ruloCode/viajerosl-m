@@ -1,7 +1,10 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { m, useReducedMotion } from "framer-motion"
 import { testimonials } from "@/lib/data"
+import { cardViewport, ease } from "@/lib/motion"
+import { cardSurface } from "@/lib/surfaces"
 import { SHOW_TESTIMONIALS } from "@/lib/site"
 import { SectionHeading } from "@/components/section-heading"
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -17,12 +20,12 @@ function initials(name: string) {
 
 function Card({ item }: { item: (typeof testimonials)[number] }) {
   return (
-    <article className="flex h-full flex-col rounded-brand border border-line bg-white p-6 shadow-e1">
+    <article className={cn("flex h-full flex-col rounded-brand p-6", cardSurface)}>
       <p className="text-sun" aria-label={`${item.rating} de 5`}>
         {"★".repeat(item.rating)}
       </p>
       <blockquote className="mt-3 font-heading text-xl leading-snug text-ink">“{item.text}”</blockquote>
-      <div className="mt-6 flex items-center gap-3">
+      <div className="mt-auto flex items-center gap-3 pt-6">
         <span className="grid h-11 w-11 place-items-center rounded-full bg-sand font-medium text-ink" aria-hidden>
           {initials(item.name)}
         </span>
@@ -38,6 +41,7 @@ function Card({ item }: { item: (typeof testimonials)[number] }) {
 }
 
 export default function Testimonials() {
+  const reduce = useReducedMotion()
   const scroller = useRef<HTMLDivElement>(null)
   const [dot, setDot] = useState(0)
   if (!SHOW_TESTIMONIALS) return null
@@ -45,7 +49,7 @@ export default function Testimonials() {
   const loop = [...testimonials, ...testimonials]
 
   return (
-    <section id="testimonios" className="section-y overflow-hidden bg-sand">
+    <section id="testimonios" className="section-y overflow-hidden bg-[#EFE9DE]">
       <div className="container-lm">
         <SectionHeading eyebrow="Voces" title="Lo que dicen nuestros viajeros">
           Más de 2,000 viajeros han confiado en nosotros para descubrir la magia del Pacífico colombiano.
@@ -56,11 +60,17 @@ export default function Testimonials() {
             ["98%", "Clientes satisfechos"],
             ["85%", "Clientes que regresan"],
             ["2000+", "Viajeros felices"],
-          ].map(([value, label]) => (
-            <div key={label}>
-              <dt className="font-heading text-4xl text-ink">{value}</dt>
+          ].map(([value, label], index) => (
+            <m.div
+              key={label}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={cardViewport}
+              transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay: reduce ? 0 : index * 0.07 }}
+            >
+              <dt className="font-heading text-4xl tabular-nums text-ink">{value}</dt>
               <dd className="text-sm text-ink-muted">{label}</dd>
-            </div>
+            </m.div>
           ))}
         </dl>
       </div>

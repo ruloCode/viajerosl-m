@@ -177,7 +177,7 @@ export const tours: Tour[] = [
     image: {
       src: images.heroBahiaMalaga,
       alt: "Ballena jorobada saltando frente a la selva de Bahía Málaga",
-      position: "60% 50%",
+      position: "74% 46%",
     },
   },
   {
@@ -192,6 +192,7 @@ export const tours: Tour[] = [
     image: {
       src: images.tourSurf,
       alt: "Surfista tomando una ola en Ladrilleros con su instructor en la orilla",
+      position: "center 64%",
     },
   },
   {
@@ -204,9 +205,9 @@ export const tours: Tour[] = [
     category: "Deportes",
     highlights: ["Clases grupales", "Ambiente divertido", "Equipo incluido"],
     image: {
-      src: images.tourSurf,
-      alt: "Clase de surf en la playa de Ladrilleros bajo acantilados de selva",
-      position: "30% 60%",
+      src: images.destinoPlaya,
+      alt: "Playa de arena oscura en Ladrilleros, donde se dan las clases de surf en grupo",
+      position: "18% 74%",
     },
   },
   {
@@ -274,8 +275,8 @@ export const destinations: Destination[] = [
       "Playa paradisíaca con aguas cristalinas y arena negra volcánica. Perfecto para relajarse y disfrutar de la naturaleza.",
     image: {
       src: images.destinoPlaya,
-      alt: "Playa de arena gris con acantilados de selva en Juanchaco–Ladrilleros",
-      position: "40% 50%",
+      alt: "Acantilado de arenisca y palmas sobre la playa de Juanchaco",
+      position: "80% 30%",
     },
     duration: "2-3 días",
     rating: 4.9,
@@ -286,8 +287,9 @@ export const destinations: Destination[] = [
     description:
       "Santuario natural donde las ballenas jorobadas llegan a reproducirse. Una experiencia única e inolvidable.",
     image: {
-      src: images.tourCascada,
-      alt: "Cascada que cae al mar en Bahía Málaga",
+      src: images.heroBahiaMalaga,
+      alt: "Ballena jorobada saltando en Bahía Málaga frente a la selva",
+      position: "24% 40%",
     },
     duration: "3-4 días",
     rating: 5.0,
@@ -297,8 +299,9 @@ export const destinations: Destination[] = [
     name: "Ladrilleros",
     description: "Comunidad afrodescendiente con rica cultura y tradiciones. Ideal para el turismo comunitario.",
     image: {
-      src: images.destinoPlaya,
-      alt: "Playa de Ladrilleros con acantilados de arenisca y selva al atardecer",
+      src: images.tourSurf,
+      alt: "Costa de selva y oleaje en Ladrilleros, Pacífico colombiano",
+      position: "72% 22%",
     },
     duration: "2-3 días",
     rating: 4.8,
@@ -311,6 +314,7 @@ export const destinations: Destination[] = [
     image: {
       src: images.destinoGorgona,
       alt: "Vista aérea de Isla Gorgona cubierta de selva en medio del Pacífico",
+      position: "center 42%",
     },
     duration: "4-5 días",
     rating: 4.9,
@@ -325,7 +329,7 @@ export const culturalAspects: CulturalAspect[] = [
     image: {
       src: images.culturaMarimba,
       alt: "Marimba de chonta y baile de currulao en el Pacífico",
-      position: "50% 35%",
+      position: "16% 82%",
     },
   },
   {
@@ -334,6 +338,7 @@ export const culturalAspects: CulturalAspect[] = [
     image: {
       src: images.culturaGastronomia,
       alt: "Encocado de piangua, pescado frito, arroz con coco y patacones sobre mesa de madera",
+      position: "center 55%",
     },
   },
   {
@@ -342,6 +347,7 @@ export const culturalAspects: CulturalAspect[] = [
     image: {
       src: images.culturaArtesanias,
       alt: "Manos de artesano tejiendo un canasto de paja tetera junto a botellas de viche",
+      position: "55% 48%",
     },
   },
 ]
@@ -357,8 +363,9 @@ export const packages: TravelPackage[] = [
     rating: 4.9,
     reviews: 127,
     image: {
-      src: images.destinoPlaya,
-      alt: "Playa de Juanchaco–Ladrilleros con acantilados de selva",
+      src: images.tourBallenas,
+      alt: "Guía señalando una ballena jorobada durante el avistamiento incluido en la escapada",
+      position: "68% 42%",
     },
     badge: "Más Popular",
     includes: [
@@ -385,6 +392,7 @@ export const packages: TravelPackage[] = [
     image: {
       src: images.tourManglaresKayak,
       alt: "Kayaks en los manglares de Bahía Málaga",
+      position: "62% 48%",
     },
     badge: "Recomendado",
     includes: [
@@ -410,6 +418,7 @@ export const packages: TravelPackage[] = [
     image: {
       src: images.culturaMarimba,
       alt: "Música de marimba y currulao en una comunidad del Pacífico",
+      position: "28% 68%",
     },
     badge: "Auténtico",
     includes: [
@@ -433,6 +442,7 @@ export const posts: Post[] = [
     image: {
       src: images.tourBallenas,
       alt: "Cola de ballena jorobada en el Pacífico colombiano",
+      position: "22% 38%",
     },
     category: "Fauna Marina",
     date: "15 de Marzo, 2024",
@@ -448,6 +458,7 @@ export const posts: Post[] = [
     image: {
       src: images.culturaGastronomia,
       alt: "Platos típicos del Pacífico colombiano",
+      position: "center 42%",
     },
     category: "Gastronomía",
     date: "10 de Marzo, 2024",
@@ -463,6 +474,7 @@ export const posts: Post[] = [
     image: {
       src: images.culturaMarimba,
       alt: "Marimba de chonta y cununos",
+      position: "78% 28%",
     },
     category: "Cultura",
     date: "5 de Marzo, 2024",
@@ -478,6 +490,7 @@ export const posts: Post[] = [
     image: {
       src: images.tourManglaresLancha,
       alt: "Canoa a remo en los manglares",
+      position: "70% 40%",
     },
     category: "Ecoturismo",
     date: "28 de Febrero, 2024",
@@ -493,6 +506,7 @@ export const posts: Post[] = [
     image: {
       src: images.destinoPlaya,
       alt: "Playa de Juanchaco–Ladrilleros",
+      position: "48% 82%",
     },
     category: "Guías de Viaje",
     date: "20 de Febrero, 2024",
@@ -508,6 +522,7 @@ export const posts: Post[] = [
     image: {
       src: images.culturaArtesanias,
       alt: "Artesano tejiendo paja tetera",
+      position: "36% 62%",
     },
     category: "Artesanías",
     date: "15 de Febrero, 2024",

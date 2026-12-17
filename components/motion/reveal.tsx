@@ -21,7 +21,7 @@ export function Reveal({
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={viewport}
-      transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.editorial, delay }}
+      transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay }}
     >
       {children}
     </m.div>

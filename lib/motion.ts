@@ -1,12 +1,15 @@
 export const ease = {
   editorial: [0.165, 0.84, 0.44, 1] as [number, number, number, number],
+  luxury: [0.22, 1, 0.36, 1] as [number, number, number, number],
   standard: [0.4, 0, 0.2, 1] as [number, number, number, number],
   inout: [0.65, 0, 0.35, 1] as [number, number, number, number],
 }
 
 export const dur = { micro: 0.15, fast: 0.2, base: 0.4, slow: 0.7 }
 
-export const viewport = { once: true, amount: 0.25, margin: "0px 0px -10% 0px" } as const
+export const viewport = { once: true, amount: 0.2 } as const
+
+export const cardViewport = { once: true, amount: 0.12 } as const
 
 export const fadeUp = {
   hidden: { opacity: 0, y: 24 },

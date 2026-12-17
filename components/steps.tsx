@@ -1,7 +1,7 @@
 "use client"
 
 import { m, useReducedMotion } from "framer-motion"
-import { ease, viewport } from "@/lib/motion"
+import { cardViewport, ease, viewport } from "@/lib/motion"
 import { SectionHeading } from "@/components/section-heading"
 
 const steps = [
@@ -26,7 +26,7 @@ export default function Steps() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="como-reservar" className="section-y bg-sand">
+    <section id="como-reservar" className="section-y bg-white">
       <div className="container-lm">
         <SectionHeading eyebrow="Así de simple" title="Cómo reservar">
           Tres pasos para salir al Pacífico con Viajeros L&amp;M.
@@ -38,14 +38,21 @@ export default function Steps() {
             initial={{ scaleX: reduce ? 1 : 0 }}
             whileInView={{ scaleX: 1 }}
             viewport={viewport}
-            transition={{ duration: reduce ? 0.2 : 1, ease: ease.editorial }}
+            transition={{ duration: reduce ? 0.2 : 1, ease: ease.luxury }}
           />
-          {steps.map((step) => (
-            <article key={step.number} className="relative">
+          {steps.map((step, index) => (
+            <m.article
+              key={step.number}
+              className="relative"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.98 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={cardViewport}
+              transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay: reduce ? 0 : index * 0.07 }}
+            >
               <p className="font-heading text-5xl font-normal text-turquoise-ink">{step.number}</p>
               <h3 className="type-h3 mt-4 font-heading font-medium text-ink">{step.title}</h3>
               <p className="mt-3 max-w-[36ch] text-ink-muted">{step.text}</p>
-            </article>
+            </m.article>
           ))}
         </div>
       </div>

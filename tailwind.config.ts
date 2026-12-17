@@ -100,6 +100,7 @@ const config: Config = {
       },
       transitionTimingFunction: {
         editorial: "cubic-bezier(0.165, 0.84, 0.44, 1)",
+        luxury: "cubic-bezier(0.22, 1, 0.36, 1)",
         standard: "cubic-bezier(0.4, 0, 0.2, 1)",
         "inout-soft": "cubic-bezier(0.65, 0, 0.35, 1)",
       },
