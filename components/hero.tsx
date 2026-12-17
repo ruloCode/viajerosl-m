@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { animate, m, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import { Play } from "lucide-react"
-import { heroImage } from "@/lib/data"
 import { ease } from "@/lib/motion"
 import { YOUTUBE_ID } from "@/lib/site"
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -18,46 +17,7 @@ const stats = [
   { value: 8, suffix: "", label: "Años" },
 ]
 
-function backgroundVideoSrc(origin: string) {
-  return `https://www.youtube.com/embed/${YOUTUBE_ID}?autoplay=1&mute=1&loop=1&playlist=${YOUTUBE_ID}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`
-}
-
-function readPlayerState(data: unknown) {
-  let payload = data
-  if (typeof data === "string") {
-    try {
-      payload = JSON.parse(data)
-    } catch {
-      return null
-    }
-  }
-  if (!payload || typeof payload !== "object") return null
-  const message = payload as { event?: string; info?: number | { playerState?: number } }
-  if (message.event === "onStateChange" && typeof message.info === "number") return message.info
-  if (
-    message.event === "infoDelivery" &&
-    message.info &&
-    typeof message.info === "object" &&
-    typeof message.info.playerState === "number"
-  ) {
-    return message.info.playerState
-  }
-  return null
-}
-
-function postToPlayer(iframe: HTMLIFrameElement | null, payload: Record<string, unknown>) {
-  iframe?.contentWindow?.postMessage(
-    JSON.stringify({ id: "hero-bg-video", channel: "widget", ...payload }),
-    "*",
-  )
-}
-
-function kickPlayback(iframe: HTMLIFrameElement | null) {
-  postToPlayer(iframe, { event: "listening" })
-  postToPlayer(iframe, { event: "command", func: "mute", args: [] })
-  postToPlayer(iframe, { event: "command", func: "playVideo", args: [] })
-  postToPlayer(iframe, { event: "command", func: "addEventListener", args: ["onStateChange"] })
-}
+const posterAlt = "Cascada entre la selva costera de Bahía Málaga, con el Pacífico en primer plano"
 
 function Counter({ value, suffix }: { value: number; suffix: string }) {
   const reduce = useReducedMotion()
@@ -127,13 +87,10 @@ function Rise({
 export default function Hero() {
   const reduce = useReducedMotion()
   const [showVideo, setShowVideo] = useState(false)
-  const [origin, setOrigin] = useState("")
-  const [posterOn, setPosterOn] = useState(true)
   const [reveal, setReveal] = useState<"pending" | "static" | "go">("pending")
   const sectionRef = useRef<HTMLElement>(null)
   const videoButtonRef = useRef<HTMLButtonElement>(null)
-  const iframeRef = useRef<HTMLIFrameElement>(null)
-  const revealTimer = useRef<number | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] })
   const mediaY = useTransform(scrollYProgress, [0, 1], ["0%", "2%"])
   const mediaScale = useTransform(scrollYProgress, [0, 1], [1.08, 1.06])
@@ -142,23 +99,15 @@ export default function Hero() {
   const [desktop, setDesktop] = useState(false)
   const [motionReady, setMotionReady] = useState(false)
   const playIntro = reveal === "go"
-  const allowVideo = motionReady && reduce === false
-
-  useEffect(() => {
-    setMotionReady(true)
-    setOrigin(window.location.origin)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      if (revealTimer.current != null) window.clearTimeout(revealTimer.current)
-    }
-  }, [])
+  const showBackgroundVideo = motionReady && !reduce
+  const backgroundSrc = desktop ? "/videos/hero-desktop.mp4" : "/videos/hero-mobile.mp4"
+  const backgroundPoster = desktop ? "/videos/hero-desktop-poster.jpg" : "/videos/hero-mobile-poster.jpg"
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)")
     const update = () => setDesktop(media.matches)
     update()
+    setMotionReady(true)
     media.addEventListener("change", update)
     return () => media.removeEventListener("change", update)
   }, [])
@@ -184,34 +133,30 @@ export default function Hero() {
   }, [reduce])
 
   useEffect(() => {
-    if (!allowVideo || !origin) return
+    if (!showBackgroundVideo) return
+    const video = videoRef.current
+    if (!video) return
 
-    const onMessage = (event: MessageEvent) => {
-      if (!String(event.origin).includes("youtube")) return
-      if (readPlayerState(event.data) === 1) setPosterOn(false)
+    const tryPlay = () => {
+      video.muted = true
+      void video.play().catch(() => {})
     }
 
+    tryPlay()
+
     const onGesture = () => {
-      kickPlayback(iframeRef.current)
+      tryPlay()
       window.removeEventListener("touchstart", onGesture)
       window.removeEventListener("pointerdown", onGesture)
     }
 
-    window.addEventListener("message", onMessage)
     window.addEventListener("touchstart", onGesture, { passive: true })
     window.addEventListener("pointerdown", onGesture, { passive: true })
     return () => {
-      window.removeEventListener("message", onMessage)
       window.removeEventListener("touchstart", onGesture)
       window.removeEventListener("pointerdown", onGesture)
     }
-  }, [allowVideo, origin])
-
-  const onIframeLoad = () => {
-    kickPlayback(iframeRef.current)
-    if (revealTimer.current != null) window.clearTimeout(revealTimer.current)
-    revealTimer.current = window.setTimeout(() => setPosterOn(false), 1500)
-  }
+  }, [showBackgroundVideo, backgroundSrc])
 
   useEffect(() => {
     if (!showVideo) return
@@ -241,35 +186,38 @@ export default function Hero() {
         className={cn("absolute inset-0 origin-center bg-ink", !reduce && "scale-[1.08]")}
         style={mediaStyle}
       >
-        {allowVideo && origin ? (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden bg-ink">
-            <iframe
-              ref={iframeRef}
-              id="hero-bg-video"
-              src={backgroundVideoSrc(origin)}
-              title="Bahía Málaga, video de fondo"
-              tabIndex={-1}
-              aria-hidden
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              onLoad={onIframeLoad}
-              className="pointer-events-none absolute left-1/2 top-1/2 h-[56.25vw] min-h-full w-[177.78svh] min-w-full -translate-x-1/2 -translate-y-1/2 scale-[1.15] border-0 opacity-100"
-            />
-          </div>
-        ) : null}
         <Image
-          src={heroImage.src}
-          alt={heroImage.alt}
+          src="/videos/hero-desktop-poster.jpg"
+          alt={posterAlt}
           fill
           priority
-          placeholder="blur"
           sizes="100vw"
-          className={cn(
-            "pointer-events-none z-10 object-cover transition-opacity duration-700 ease-out",
-            allowVideo && origin && !posterOn ? "opacity-0" : "opacity-100",
-          )}
-          style={{ objectPosition: heroImage.position }}
+          className="pointer-events-none hidden object-cover md:block"
         />
+        <Image
+          src="/videos/hero-mobile-poster.jpg"
+          alt={posterAlt}
+          fill
+          priority
+          sizes="100vw"
+          className="pointer-events-none block object-cover md:hidden"
+        />
+        {showBackgroundVideo ? (
+          <video
+            key={backgroundSrc}
+            ref={videoRef}
+            src={backgroundSrc}
+            poster={backgroundPoster}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        ) : null}
       </m.div>
 
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(23,38,44,0.46)_0%,rgba(23,38,44,0.08)_18%,rgba(23,38,44,0)_36%,rgba(23,38,44,0.12)_56%,rgba(23,38,44,0.62)_78%,rgba(23,38,44,0.88)_100%)]" />
