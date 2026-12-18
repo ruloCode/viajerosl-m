@@ -11,8 +11,6 @@ export const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encod
 /** Los testimonios publicados hoy se conservan. Luisa debe confirmar que son reseñas reales. */
 export const SHOW_TESTIMONIALS = true
 
-export const YOUTUBE_ID = "AdJ8bIyYxnc"
-
 const FROM_WEB = " Vengo de la web."
 
 export function formatCop(value: number) {

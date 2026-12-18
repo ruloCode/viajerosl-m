@@ -90,7 +90,7 @@ const config: Config = {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
-        brand: "12px",
+        brand: "16px",
         xl2: "24px",
       },
       maxWidth: { content: "1200px" },
@@ -103,6 +103,7 @@ const config: Config = {
         luxury: "cubic-bezier(0.22, 1, 0.36, 1)",
         standard: "cubic-bezier(0.4, 0, 0.2, 1)",
         "inout-soft": "cubic-bezier(0.65, 0, 0.35, 1)",
+        ios: "cubic-bezier(0.32, 0.72, 0, 1)",
       },
       keyframes: {
         "accordion-down": {

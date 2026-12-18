@@ -48,7 +48,7 @@ export default function Culture() {
             const Icon = icons[index] ?? Music
             return (
               <CardReveal key={aspect.title} index={index} columns={3}>
-                <article className="flex h-full flex-col overflow-hidden rounded-brand border border-white/[.12] bg-white/[0.06] shadow-[0_20px_50px_-28px_rgba(0,0,0,0.7)] backdrop-blur-md">
+                <article className="flex h-full flex-col overflow-hidden rounded-brand border border-white/15 bg-white/[0.07] shadow-[0_1px_2px_rgba(23,38,44,0.2),0_16px_36px_-16px_rgba(23,38,44,0.45),inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-md">
                   <ParallaxImage image={aspect.image} sizes="(min-width: 768px) 30vw, 100vw" className="aspect-[4/3]" />
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="flex items-center gap-2 font-heading text-2xl font-medium">

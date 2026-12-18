@@ -5,7 +5,7 @@ import Image from "next/image"
 import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import { Clock, MapPin, Users } from "lucide-react"
 import { tourCategories, tours, type Tour } from "@/lib/data"
-import { cardViewport, ease } from "@/lib/motion"
+import { cardHidden, cardShown, cardTransition, cardViewport, ease } from "@/lib/motion"
 import { badgeGlass, cardHover, cardSurface, ctaGlow, photoScrim, photoZoom } from "@/lib/surfaces"
 import { formatCop, MAPS_URL, PHONE_TEL } from "@/lib/site"
 import { SectionHeading } from "@/components/section-heading"
@@ -35,10 +35,10 @@ function FeaturedSpotlight({ tour }: { tour: Tour }) {
     <m.article
       ref={ref}
       className="group grid overflow-hidden rounded-brand bg-[#17262C] text-white shadow-[0_1px_2px_rgba(23,38,44,0.06),0_24px_50px_-20px_rgba(23,38,44,0.35),0_40px_80px_-36px_rgba(23,38,44,0.28)] lg:grid-cols-12"
-      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduce ? { opacity: 0 } : cardHidden}
+      whileInView={cardShown}
       viewport={cardViewport}
-      transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury }}
+      transition={cardTransition(reduce, 0, 1)}
     >
       <div className="relative min-h-[340px] overflow-hidden sm:min-h-[420px] lg:col-span-7 lg:min-h-[560px]">
         <m.div className="absolute inset-x-0 -bottom-[12%] -top-[12%]" style={reduce ? undefined : { y }}>
@@ -222,15 +222,11 @@ export default function BahiaMalagaTours() {
                   key={tour.id}
                   layout
                   className="h-full"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={reduce ? { opacity: 0 } : cardHidden}
+                  whileInView={cardShown}
                   exit={{ opacity: 0, scale: 0.98, transition: { duration: reduce ? 0.15 : 0.28, ease: ease.luxury } }}
                   viewport={cardViewport}
-                  transition={{
-                    duration: reduce ? 0.2 : 0.7,
-                    ease: ease.luxury,
-                    delay: reduce ? 0 : (index % 3) * 0.07,
-                  }}
+                  transition={cardTransition(reduce, index, 3)}
                 >
                   <TourCard tour={tour} />
                 </m.div>
@@ -244,10 +240,10 @@ export default function BahiaMalagaTours() {
             <m.div
               key={item.title}
               className={cn("flex h-full flex-col rounded-brand p-6", cardSurface)}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.98 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={reduce ? { opacity: 0 } : cardHidden}
+              whileInView={cardShown}
               viewport={cardViewport}
-              transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay: reduce ? 0 : index * 0.07 }}
+              transition={cardTransition(reduce, index, 3)}
             >
               <item.icon className="h-5 w-5 text-turquoise-ink" aria-hidden />
               <h3 className="mt-3 font-heading text-2xl font-medium text-ink">{item.title}</h3>

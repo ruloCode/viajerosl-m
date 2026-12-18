@@ -5,11 +5,28 @@ export const ease = {
   inout: [0.65, 0, 0.35, 1] as [number, number, number, number],
 }
 
+/** Casi crítico: asentamiento corto, sin rebote. */
+export const springIos = {
+  type: "spring" as const,
+  stiffness: 420,
+  damping: 36,
+  mass: 0.82,
+}
+
+export const cardHidden = { opacity: 0, y: 52, scale: 0.92 }
+export const cardShown = { opacity: 1, y: 0, scale: 1 }
+
+export function cardTransition(reduce: boolean | null, index = 0, columns = 3) {
+  if (reduce) return { duration: 0.2 }
+  const span = Math.max(1, columns)
+  return { ...springIos, delay: (index % span) * 0.09 }
+}
+
 export const dur = { micro: 0.15, fast: 0.2, base: 0.4, slow: 0.7 }
 
 export const viewport = { once: true, amount: 0.2 } as const
 
-export const cardViewport = { once: true, amount: 0.12 } as const
+export const cardViewport = { once: true, amount: 0.28 } as const
 
 export const fadeUp = {
   hidden: { opacity: 0, y: 24 },

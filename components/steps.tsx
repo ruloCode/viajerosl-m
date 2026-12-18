@@ -1,7 +1,7 @@
 "use client"
 
 import { m, useReducedMotion } from "framer-motion"
-import { cardViewport, ease, viewport } from "@/lib/motion"
+import { cardHidden, cardShown, cardTransition, cardViewport, ease, viewport } from "@/lib/motion"
 import { SectionHeading } from "@/components/section-heading"
 
 const steps = [
@@ -44,10 +44,10 @@ export default function Steps() {
             <m.article
               key={step.number}
               className="relative"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.98 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={reduce ? { opacity: 0 } : cardHidden}
+              whileInView={cardShown}
               viewport={cardViewport}
-              transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay: reduce ? 0 : index * 0.07 }}
+              transition={cardTransition(reduce, index, 3)}
             >
               <p className="font-heading text-5xl font-normal text-turquoise-ink">{step.number}</p>
               <h3 className="type-h3 mt-4 font-heading font-medium text-ink">{step.title}</h3>

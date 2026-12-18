@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { animate, m, useReducedMotion, useScroll, useTransform } from "framer-motion"
-import { Play } from "lucide-react"
 import { ease } from "@/lib/motion"
-import { YOUTUBE_ID } from "@/lib/site"
 import { WhatsAppButton } from "@/components/whatsapp-button"
 import { cn } from "@/lib/utils"
 
@@ -155,42 +153,74 @@ function HeroClip({ src, poster, media }: { src: string; poster: string; media: 
   )
 }
 
-function Counter({ value, suffix }: { value: number; suffix: string }) {
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLSpanElement>(null)
-  const [display, setDisplay] = useState(value)
-  const [started, setStarted] = useState(false)
+function useIntroClear() {
+  const [clear, setClear] = useState(false)
 
   useEffect(() => {
-    if (!reduce) setDisplay(0)
-  }, [reduce, value])
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    let seen = false
+    try {
+      seen = sessionStorage.getItem("lm-intro-seen") === "1"
+    } catch {
+      seen = true
+    }
+    const introOff = document.documentElement.dataset.intro === "off"
+    const loader = document.querySelector(".intro-loader")
+
+    if (reduced || seen || introOff || !loader) {
+      setClear(true)
+      return
+    }
+
+    const done = () => setClear(true)
+    window.addEventListener("lm-intro-exit", done)
+    window.addEventListener("lm-intro-done", done)
+    const safety = window.setTimeout(done, 2400)
+    return () => {
+      window.removeEventListener("lm-intro-exit", done)
+      window.removeEventListener("lm-intro-done", done)
+      window.clearTimeout(safety)
+    }
+  }, [])
+
+  return clear
+}
+
+function Counter({ value, suffix }: { value: number; suffix: string }) {
+  const reduce = useReducedMotion()
+  const introClear = useIntroClear()
+  const ref = useRef<HTMLSpanElement>(null)
+  const [display, setDisplay] = useState(0)
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     const node = ref.current
     if (!node) return
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) setStarted(true)
+        if (entry.isIntersecting) setVisible(true)
       },
-      { threshold: 0.6 },
+      { threshold: 0.4 },
     )
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
 
   useEffect(() => {
-    if (!started || reduce) return
+    if (reduce !== false || !visible || !introClear) return
     const controls = animate(0, value, {
-      duration: 1.2,
-      ease: ease.editorial,
+      duration: 1.8,
+      ease: ease.luxury,
       onUpdate: (latest) => setDisplay(Math.round(latest)),
     })
     return () => controls.stop()
-  }, [started, reduce, value])
+  }, [reduce, visible, introClear, value])
+
+  const shown = reduce ? value : display
 
   return (
     <span ref={ref} className="tabular-nums">
-      {display.toLocaleString("es-CO")}
+      {shown.toLocaleString("es-CO")}
       {suffix}
     </span>
   )
@@ -222,10 +252,8 @@ function Rise({
 
 export default function Hero() {
   const reduce = useReducedMotion()
-  const [showVideo, setShowVideo] = useState(false)
   const [reveal, setReveal] = useState<"pending" | "static" | "go">("pending")
   const sectionRef = useRef<HTMLElement>(null)
-  const videoButtonRef = useRef<HTMLButtonElement>(null)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] })
   const mediaY = useTransform(scrollYProgress, [0, 1], ["0%", "2%"])
   const mediaScale = useTransform(scrollYProgress, [0, 1], [1.08, 1.06])
@@ -264,25 +292,6 @@ export default function Hero() {
     }
   }, [reduce])
 
-  useEffect(() => {
-    if (!showVideo) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setShowVideo(false)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => {
-      document.body.style.overflow = previous
-      window.removeEventListener("keydown", onKey)
-    }
-  }, [showVideo])
-
-  const closeVideo = () => {
-    setShowVideo(false)
-    videoButtonRef.current?.focus()
-  }
-
   const desktopMediaStyle = motionReady && !reduce ? { y: mediaY, scale: mediaScale } : undefined
 
   return (
@@ -316,7 +325,8 @@ export default function Hero() {
         <HeroClip src={heroDesktopSrc} poster={heroDesktopPoster} media="(min-width: 768px)" />
       </m.div>
 
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(23,38,44,0.46)_0%,rgba(23,38,44,0.08)_18%,rgba(23,38,44,0)_36%,rgba(23,38,44,0.12)_56%,rgba(23,38,44,0.62)_78%,rgba(23,38,44,0.88)_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(23,38,44,0.42)_0%,rgba(23,38,44,0.05)_16%,rgba(23,38,44,0)_32%,rgba(23,38,44,0.28)_50%,rgba(23,38,44,0.66)_72%,rgba(23,38,44,0.88)_100%)] md:bg-[linear-gradient(180deg,rgba(23,38,44,0.46)_0%,rgba(23,38,44,0.08)_18%,rgba(23,38,44,0)_36%,rgba(23,38,44,0.12)_56%,rgba(23,38,44,0.62)_78%,rgba(23,38,44,0.88)_100%)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-[linear-gradient(180deg,rgba(23,38,44,0)_0%,rgba(23,38,44,0.28)_34%,rgba(23,38,44,0.55)_62%,rgba(23,38,44,0.72)_100%)] md:hidden" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(23,38,44,0.72)_0%,rgba(23,38,44,0.34)_30%,rgba(23,38,44,0.08)_58%,transparent_78%)]" />
 
       <m.div
@@ -333,7 +343,10 @@ export default function Hero() {
           </p>
         </Rise>
 
-        <h1 className="mt-4 max-w-full font-heading font-medium text-[2.6rem] leading-[1.02] tracking-[-0.022em] text-white min-[480px]:text-5xl md:mt-5 md:text-[clamp(3.25rem,6.2vw,5.5rem)] md:leading-[0.98] md:tracking-[-0.03em]">
+        <h1
+          className="mt-4 max-w-full font-heading font-medium text-[2.6rem] leading-[1.02] tracking-[-0.022em] text-white min-[480px]:text-5xl md:mt-5 md:text-[clamp(3.25rem,6.2vw,5.5rem)] md:leading-[0.98] md:tracking-[-0.03em]"
+          style={{ filter: "drop-shadow(0 1px 1px rgba(12,20,24,0.55)) drop-shadow(0 10px 18px rgba(12,20,24,0.42))" }}
+        >
           {lines.map((line, index) => (
             <span key={line} className="block overflow-hidden">
               {playIntro ? (
@@ -353,7 +366,10 @@ export default function Hero() {
         </h1>
 
         <Rise play={playIntro} delay={0.38} className="mt-4 max-w-[34ch] md:mt-5 md:max-w-[40ch]">
-          <p className="text-[15px] leading-snug text-white/90 sm:text-lg md:text-xl md:leading-relaxed">
+          <p
+            className="text-[15px] leading-snug text-white sm:text-lg md:text-xl md:leading-relaxed"
+            style={{ filter: "drop-shadow(0 1px 1px rgba(12,20,24,0.5)) drop-shadow(0 8px 14px rgba(12,20,24,0.4))" }}
+          >
             La selva llega al mar. Ballenas, manglares y cultura viva.
           </p>
         </Rise>
@@ -371,32 +387,16 @@ export default function Hero() {
           </a>
         </Rise>
 
-        <Rise play={playIntro} delay={0.56}>
-          <button
-            ref={videoButtonRef}
-            type="button"
-            onClick={() => setShowVideo(true)}
-            className="mt-3 inline-flex h-11 items-center gap-2 rounded-full pr-3 text-sm text-white/80 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-full border border-white/30 bg-white/10 backdrop-blur-sm">
-              <Play className="h-3.5 w-3.5" aria-hidden />
-            </span>
-            Ver video completo
-          </button>
-        </Rise>
-
-        <Rise play={playIntro} delay={0.64}>
-          <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-white/25 pt-4 sm:mt-8 sm:max-w-lg sm:gap-8 sm:pt-5">
-            {stats.map((stat) => (
-              <div key={stat.label} className="min-w-0">
-                <dt className="font-heading text-[1.7rem] font-medium leading-none text-white sm:text-4xl">
-                  <Counter value={stat.value} suffix={stat.suffix} />
-                </dt>
-                <dd className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-white/75 sm:text-xs">{stat.label}</dd>
-              </div>
-            ))}
-          </dl>
-        </Rise>
+        <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-white/25 pt-4 [text-shadow:0_1px_10px_rgba(12,20,24,0.45)] sm:mt-8 sm:max-w-lg sm:gap-8 sm:pt-5">
+          {stats.map((stat) => (
+            <div key={stat.label} className="min-w-0">
+              <dt className="font-heading text-[1.7rem] font-medium leading-none tracking-[-0.03em] text-white sm:text-4xl">
+                <Counter value={stat.value} suffix={stat.suffix} />
+              </dt>
+              <dd className="mt-1.5 text-[11px] uppercase tracking-[0.16em] text-white/90 sm:text-xs">{stat.label}</dd>
+            </div>
+          ))}
+        </dl>
       </m.div>
 
       <div className="hero-scroll pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 md:block" aria-hidden>
@@ -405,36 +405,6 @@ export default function Hero() {
         </div>
       </div>
 
-      {showVideo ? (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/80 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Video del Pacífico colombiano"
-          onClick={closeVideo}
-        >
-          <div className="relative w-full max-w-4xl" onClick={(event) => event.stopPropagation()}>
-            <button
-              type="button"
-              onClick={closeVideo}
-              className="absolute -top-12 right-0 h-11 rounded-full px-4 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              autoFocus
-            >
-              Cerrar
-            </button>
-            <div className="relative w-full overflow-hidden rounded-brand bg-ink pt-[56.25%]">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-                title="Pacífico colombiano, Viajeros L&M"
-                className="absolute inset-0 h-full w-full"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        </div>
-      ) : null}
     </section>
   )
 }

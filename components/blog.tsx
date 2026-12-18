@@ -5,7 +5,7 @@ import Image from "next/image"
 import { AnimatePresence, m, useReducedMotion } from "framer-motion"
 import { postCategories, posts } from "@/lib/data"
 import { infoMessage, waLink } from "@/lib/site"
-import { cardViewport, ease } from "@/lib/motion"
+import { cardHidden, cardShown, cardTransition, cardViewport, ease } from "@/lib/motion"
 import { badgeGlass, cardHover, cardSurface, photoScrim, photoZoom } from "@/lib/surfaces"
 import { ParallaxImage } from "@/components/motion/parallax-image"
 import { SectionHeading } from "@/components/section-heading"
@@ -85,15 +85,11 @@ export default function Blog() {
                 key={post.id}
                 layout
                 className={cn("group flex h-full flex-col overflow-hidden rounded-brand", cardSurface, cardHover)}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 32, scale: 0.98 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                initial={reduce ? { opacity: 0 } : cardHidden}
+                whileInView={cardShown}
                 exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.28, ease: ease.luxury } }}
                 viewport={cardViewport}
-                transition={{
-                  duration: reduce ? 0.2 : 0.7,
-                  ease: ease.luxury,
-                  delay: reduce ? 0 : (index % 3) * 0.07,
-                }}
+                transition={cardTransition(reduce, index, 3)}
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-ink">
                   <Image

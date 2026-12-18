@@ -5,7 +5,7 @@ import Image from "next/image"
 import { Menu, X, Phone, Mail } from "lucide-react"
 import { AnimatePresence, m, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion"
 import { EMAIL, PHONE_DISPLAY, PHONE_TEL } from "@/lib/site"
-import { ease } from "@/lib/motion"
+import { ease, springIos } from "@/lib/motion"
 import { WhatsAppButton } from "@/components/whatsapp-button"
 import { cn } from "@/lib/utils"
 
@@ -88,7 +88,7 @@ export default function Header() {
           : "border-b border-transparent bg-transparent",
       )}
       animate={{ y: hidden && !open ? "-100%" : "0%" }}
-      transition={{ duration: reduce ? 0.15 : 0.3, ease: ease.standard }}
+      transition={reduce ? { duration: 0.15 } : springIos}
     >
       <div className="container-lm flex h-20 items-center justify-between gap-4">
         <a href="#inicio" className="relative z-10 shrink-0" aria-label="Viajeros L&M, inicio">

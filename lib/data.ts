@@ -21,6 +21,8 @@ export type Destination = {
   duration: string
   rating: number
   highlights: string[]
+  /** Video corto de fondo. Se muestra solo cuando el archivo ya existe. */
+  videoSrc?: string
 }
 
 export type CulturalAspect = {
@@ -276,7 +278,7 @@ export const destinations: Destination[] = [
     image: {
       src: images.destinoPlaya,
       alt: "Acantilado de arenisca y palmas sobre la playa de Juanchaco",
-      position: "80% 30%",
+      position: "76% 42%",
     },
     duration: "2-3 días",
     rating: 4.9,
@@ -289,7 +291,7 @@ export const destinations: Destination[] = [
     image: {
       src: images.heroBahiaMalaga,
       alt: "Ballena jorobada saltando en Bahía Málaga frente a la selva",
-      position: "24% 40%",
+      position: "86% 46%",
     },
     duration: "3-4 días",
     rating: 5.0,
@@ -301,7 +303,7 @@ export const destinations: Destination[] = [
     image: {
       src: images.tourSurf,
       alt: "Costa de selva y oleaje en Ladrilleros, Pacífico colombiano",
-      position: "72% 22%",
+      position: "64% 50%",
     },
     duration: "2-3 días",
     rating: 4.8,
@@ -314,7 +316,7 @@ export const destinations: Destination[] = [
     image: {
       src: images.destinoGorgona,
       alt: "Vista aérea de Isla Gorgona cubierta de selva en medio del Pacífico",
-      position: "center 42%",
+      position: "46% 42%",
     },
     duration: "4-5 días",
     rating: 4.9,

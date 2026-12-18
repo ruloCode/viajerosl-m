@@ -72,11 +72,13 @@
   .type-h2 {
     font-size: clamp(34px, 4vw, 52px);
     line-height: 1.08;
+    letter-spacing: -0.02em;
   }
 
   .type-h3 {
     font-size: clamp(24px, 2.2vw, 30px);
     line-height: 1.15;
+    letter-spacing: -0.015em;
   }
 
   .intro-bird {
