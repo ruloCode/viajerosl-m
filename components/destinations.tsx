@@ -39,11 +39,12 @@ function DestinationCard({ destination, index, narrow }: { destination: Destinat
   const depth = useTransform(focus, [0, 1], narrow ? [0, 1] : [0, 0])
   const position = destination.image.position ?? "center"
   const motionOff = Boolean(reduce)
+  const bahia = destination.name === "Bahía Málaga"
 
   return (
     <m.article
       ref={ref}
-      className="w-full min-w-0"
+      className="w-full min-w-0 max-md:[scroll-margin-bottom:5.75rem]"
       initial={motionOff ? { opacity: 0 } : cardHidden}
       whileInView={cardShown}
       viewport={{ once: true, amount: narrow ? 0.34 : 0.22 }}
@@ -95,15 +96,41 @@ function DestinationCard({ destination, index, narrow }: { destination: Destinat
             className="pointer-events-none absolute inset-0 bg-[#17262C]"
             style={{ opacity: motionOff ? 0 : wash }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(23,38,44,0.28)_0%,rgba(23,38,44,0.02)_30%,rgba(23,38,44,0.78)_62%,rgba(23,38,44,0.96)_100%)]" />
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0",
+              bahia
+                ? "bg-[linear-gradient(180deg,rgba(23,38,44,0.18)_0%,rgba(23,38,44,0)_26%,rgba(23,38,44,0.08)_48%,rgba(23,38,44,0.36)_68%,rgba(23,38,44,0.78)_100%)]"
+                : "bg-[linear-gradient(180deg,rgba(23,38,44,0.28)_0%,rgba(23,38,44,0.02)_30%,rgba(23,38,44,0.78)_62%,rgba(23,38,44,0.96)_100%)]",
+            )}
+          />
           <span className={cn(badgeGlass, "absolute left-3 top-3")}>★ {destination.rating.toFixed(1)}</span>
           <div className="relative flex flex-1 flex-col p-5 text-white">
-            <h3 className="mt-auto font-heading text-[1.75rem] font-medium leading-tight tracking-[-0.02em]">
+            <h3
+              className={cn(
+                "mt-auto font-heading text-[1.75rem] font-medium leading-tight tracking-[-0.02em]",
+                bahia && "[text-shadow:0_1px_12px_rgba(12,20,24,0.55)]",
+              )}
+            >
               {destination.name}
             </h3>
-            <p className="mt-2 min-h-[4.5rem] text-sm leading-relaxed text-white/90">{destination.description}</p>
+            <p
+              className={cn(
+                "mt-2 min-h-[4.5rem] text-sm leading-relaxed text-white/90",
+                bahia && "[text-shadow:0_1px_10px_rgba(12,20,24,0.5)]",
+              )}
+            >
+              {destination.description}
+            </p>
             <div className="mt-auto shrink-0 pt-5">
-              <p className="border-t border-white/25 pt-4 text-sm tracking-wide text-white/80">{destination.duration}</p>
+              <p
+                className={cn(
+                  "border-t border-white/25 pt-4 text-sm tracking-wide text-white/80",
+                  bahia && "[text-shadow:0_1px_8px_rgba(12,20,24,0.45)]",
+                )}
+              >
+                {destination.duration}
+              </p>
               <a
                 href={waLink(destinationMessage(destination.name))}
                 target="_blank"
@@ -150,6 +177,7 @@ export default function Destinations() {
           </a>
           .
         </p>
+        <div aria-hidden className="h-[5.75rem] md:hidden" />
       </div>
     </section>
   )

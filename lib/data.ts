@@ -291,7 +291,7 @@ export const destinations: Destination[] = [
     image: {
       src: images.heroBahiaMalaga,
       alt: "Ballena jorobada saltando en Bahía Málaga frente a la selva",
-      position: "86% 46%",
+      position: "62% 46%",
     },
     duration: "3-4 días",
     rating: 5.0,

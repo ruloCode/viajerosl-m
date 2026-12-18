@@ -114,6 +114,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: 5.75rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .container-lm {
     padding-inline: 32px;
