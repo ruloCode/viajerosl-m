@@ -21,8 +21,9 @@ export type Destination = {
   duration: string
   rating: number
   highlights: string[]
-  /** Video corto de fondo. Se muestra solo cuando el archivo ya existe. */
+  /** Video corto de fondo. Se reproduce solo cuando la card está activa. */
   videoSrc?: string
+  videoPoster?: string
 }
 
 export type CulturalAspect = {
@@ -283,6 +284,8 @@ export const destinations: Destination[] = [
     duration: "2-3 días",
     rating: 4.9,
     highlights: ["Playa virgen", "Avistamiento de ballenas", "Gastronomía local"],
+    videoSrc: "/videos/destinos/destino-juanchaco.mp4",
+    videoPoster: "/videos/destinos/destino-juanchaco-poster.jpg",
   },
   {
     name: "Bahía Málaga",
@@ -296,6 +299,8 @@ export const destinations: Destination[] = [
     duration: "3-4 días",
     rating: 5.0,
     highlights: ["Ballenas jorobadas", "Biodiversidad marina", "Ecoturismo"],
+    videoSrc: "/videos/destinos/destino-bahia-malaga.mp4",
+    videoPoster: "/videos/destinos/destino-bahia-malaga-poster.jpg",
   },
   {
     name: "Ladrilleros",
@@ -308,6 +313,8 @@ export const destinations: Destination[] = [
     duration: "2-3 días",
     rating: 4.8,
     highlights: ["Cultura afrocolombiana", "Artesanías", "Música tradicional"],
+    videoSrc: "/videos/destinos/destino-ladrilleros.mp4",
+    videoPoster: "/videos/destinos/destino-ladrilleros-poster.jpg",
   },
   {
     name: "Isla Gorgona",
@@ -321,6 +328,8 @@ export const destinations: Destination[] = [
     duration: "4-5 días",
     rating: 4.9,
     highlights: ["Buceo", "Fauna endémica", "Investigación marina"],
+    videoSrc: "/videos/destinos/destino-isla-gorgona.mp4",
+    videoPoster: "/videos/destinos/destino-isla-gorgona-poster.jpg",
   },
 ]
 

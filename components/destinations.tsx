@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { m, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import { destinations, type Destination } from "@/lib/data"
@@ -9,6 +9,17 @@ import { destinationMessage, waLink } from "@/lib/site"
 import { badgeGlass } from "@/lib/surfaces"
 import { SectionHeading } from "@/components/section-heading"
 import { cn } from "@/lib/utils"
+
+function useAllowVideo() {
+  const reduce = useReducedMotion()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  return mounted && reduce === false
+}
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(false)
@@ -24,9 +35,134 @@ function useNarrow() {
   return narrow
 }
 
-function DestinationCard({ destination, index, narrow }: { destination: Destination; index: number; narrow: boolean }) {
+function useFinePointer() {
+  const [fine, setFine] = useState(false)
+
+  useEffect(() => {
+    const media = window.matchMedia("(hover: hover) and (pointer: fine)")
+    const update = () => setFine(media.matches)
+    update()
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+
+  return fine
+}
+
+function useActiveCard(narrow: boolean, paused: boolean) {
+  const nodes = useRef(new Map<string, HTMLElement>())
+  const [scrollActive, setScrollActive] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (paused) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const mid = window.innerHeight / 2
+      const ranked: { id: string; dist: number; ratio: number }[] = []
+      nodes.current.forEach((element, id) => {
+        const rect = element.getBoundingClientRect()
+        if (rect.height === 0) return
+        const visible = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
+        if (visible <= 0) return
+        ranked.push({
+          id,
+          dist: Math.abs(rect.top + rect.height / 2 - mid),
+          ratio: visible / rect.height,
+        })
+      })
+      ranked.sort((a, b) => a.dist - b.dist)
+      const best = ranked[0]
+      const second = ranked[1]
+      const tied = Boolean(second && Math.abs(second.dist - best.dist) < 48 && second.ratio > 0.45)
+      const next =
+        best && best.ratio >= 0.45 && best.dist < window.innerHeight * (narrow ? 0.36 : 0.3) && (narrow || !tied)
+          ? best.id
+          : null
+      setScrollActive((current) => (current === next ? current : next))
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+    }
+  }, [narrow, paused])
+
+  const register = useCallback((id: string, node: HTMLElement | null) => {
+    if (node) nodes.current.set(id, node)
+    else nodes.current.delete(id)
+  }, [])
+
+  return { scrollActive, hovered, setHovered, register }
+}
+
+function DestinationVideo({ src, poster, active }: { src: string; poster?: string; active: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    video.defaultMuted = true
+    video.muted = true
+    if (!active) {
+      video.pause()
+      return
+    }
+    const pending = video.play()
+    if (pending) pending.catch(() => {})
+  }, [active])
+
+  return (
+    <video
+      ref={ref}
+      className={cn(
+        "pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-ios",
+        active ? "opacity-100" : "opacity-0",
+      )}
+      style={{ objectPosition: "center" }}
+      src={src}
+      poster={poster}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-hidden
+    />
+  )
+}
+
+function DestinationCard({
+  destination,
+  index,
+  narrow,
+  active,
+  onHover,
+  register,
+  allowVideo,
+}: {
+  destination: Destination
+  index: number
+  narrow: boolean
+  active: boolean
+  onHover: (id: string | null) => void
+  register: (id: string, node: HTMLElement | null) => void
+  allowVideo: boolean
+}) {
   const reduce = useReducedMotion()
   const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    register(destination.name, ref.current)
+    return () => register(destination.name, null)
+  }, [destination.name, register])
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
@@ -44,7 +180,9 @@ function DestinationCard({ destination, index, narrow }: { destination: Destinat
   return (
     <m.article
       ref={ref}
-      className="w-full min-w-0 max-md:[scroll-margin-bottom:5.75rem]"
+      className="w-full min-w-0 snap-center max-md:[scroll-margin-bottom:5.75rem]"
+      onMouseEnter={() => onHover(destination.name)}
+      onMouseLeave={() => onHover(null)}
       initial={motionOff ? { opacity: 0 } : cardHidden}
       whileInView={cardShown}
       viewport={{ once: true, amount: narrow ? 0.34 : 0.22 }}
@@ -77,20 +215,10 @@ function DestinationCard({ destination, index, narrow }: { destination: Destinat
               className="object-cover"
               style={{ objectPosition: position }}
             />
-            {destination.videoSrc ? (
-              <video
-                className="absolute inset-0 h-full w-full object-cover"
-                style={{ objectPosition: position }}
-                src={destination.videoSrc}
-                muted
-                loop
-                playsInline
-                autoPlay
-                preload="metadata"
-                aria-hidden
-              />
-            ) : null}
           </m.div>
+          {destination.videoSrc && allowVideo ? (
+            <DestinationVideo src={destination.videoSrc} poster={destination.videoPoster} active={active} />
+          ) : null}
           <m.div
             aria-hidden
             className="pointer-events-none absolute inset-0 bg-[#17262C]"
@@ -151,6 +279,10 @@ function DestinationCard({ destination, index, narrow }: { destination: Destinat
 
 export default function Destinations() {
   const narrow = useNarrow()
+  const allowVideo = useAllowVideo()
+  const fine = useFinePointer()
+  const playback = useActiveCard(narrow, !allowVideo)
+  const playing = allowVideo ? (fine && playback.hovered ? playback.hovered : playback.scrollActive) : null
 
   return (
     <section id="destinos" className="section-y bg-[#EFE9DE]">
@@ -162,7 +294,19 @@ export default function Destinations() {
 
         <div className="mt-10 grid grid-cols-1 items-start gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-4">
           {destinations.map((destination, index) => (
-            <DestinationCard key={destination.name} destination={destination} index={index} narrow={narrow} />
+            <DestinationCard
+              key={destination.name}
+              destination={destination}
+              index={index}
+              narrow={narrow}
+              active={playing === destination.name}
+              allowVideo={allowVideo}
+              register={playback.register}
+              onHover={(id) => {
+                if (!fine) return
+                playback.setHovered(id)
+              }}
+            />
           ))}
         </div>
         <p className="mt-8 text-sm text-ink-muted">

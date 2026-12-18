@@ -114,6 +114,12 @@
   }
 }
 
+@media (max-width: 639px) {
+  html {
+    scroll-snap-type: y proximity;
+  }
+}
+
 @media (max-width: 767px) {
   html {
     scroll-padding-bottom: 5.75rem;
@@ -180,7 +186,6 @@ html[data-intro="off"] .intro-loader {
     scroll-behavior: auto;
   }
 
-  .intro-loader,
   .hero-scroll {
     display: none !important;
   }

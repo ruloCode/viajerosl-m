@@ -42,11 +42,6 @@ export default function Header() {
 
   useEffect(() => {
     const enable = () => setShareLogo(true)
-    try {
-      if (sessionStorage.getItem("lm-intro-seen") === "1") setShareLogo(true)
-    } catch {
-      setShareLogo(true)
-    }
     window.addEventListener("lm-intro-exit", enable)
     window.addEventListener("lm-intro-done", enable)
     return () => {

@@ -158,16 +158,10 @@ function useIntroClear() {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    let seen = false
-    try {
-      seen = sessionStorage.getItem("lm-intro-seen") === "1"
-    } catch {
-      seen = true
-    }
     const introOff = document.documentElement.dataset.intro === "off"
     const loader = document.querySelector(".intro-loader")
 
-    if (reduced || seen || introOff || !loader) {
+    if (reduced || introOff || !loader) {
       setClear(true)
       return
     }
@@ -175,7 +169,7 @@ function useIntroClear() {
     const done = () => setClear(true)
     window.addEventListener("lm-intro-exit", done)
     window.addEventListener("lm-intro-done", done)
-    const safety = window.setTimeout(done, 2400)
+    const safety = window.setTimeout(done, 5200)
     return () => {
       window.removeEventListener("lm-intro-exit", done)
       window.removeEventListener("lm-intro-done", done)
@@ -274,18 +268,12 @@ export default function Hero() {
 
   useEffect(() => {
     const start = () => setReveal("go")
-    let seen = false
-    try {
-      seen = sessionStorage.getItem("lm-intro-seen") === "1"
-    } catch {
-      seen = true
-    }
-    if (seen || reduce || document.documentElement.dataset.intro === "off") {
+    if (reduce || document.documentElement.dataset.intro === "off") {
       setReveal("static")
       return
     }
     window.addEventListener("lm-intro-exit", start)
-    const safety = window.setTimeout(start, 1600)
+    const safety = window.setTimeout(start, 5200)
     return () => {
       window.removeEventListener("lm-intro-exit", start)
       window.clearTimeout(safety)

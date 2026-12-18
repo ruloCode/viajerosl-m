@@ -90,7 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="es-CO" className={`${heading.variable} ${sans.variable}`} suppressHydrationWarning>
       <body className="bg-sand pb-24 font-sans text-ink antialiased md:pb-0">
         <Script id="intro-flag" strategy="beforeInteractive">
-          {`try{document.documentElement.dataset.intro=sessionStorage.getItem("lm-intro-seen")?"off":"on"}catch(e){document.documentElement.dataset.intro="on"}`}
+          {`document.documentElement.dataset.intro="on"`}
         </Script>
         <a
           href="#contenido"

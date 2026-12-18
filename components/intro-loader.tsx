@@ -1,9 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import Image from "next/image"
-import { AnimatePresence, m, useReducedMotion } from "framer-motion"
+import { useEffect, useRef, useState, type SyntheticEvent } from "react"
+import { AnimatePresence, m } from "framer-motion"
 import { ease } from "@/lib/motion"
+
+const MOBILE_SRC = "/videos/intro/vlm-logo-loader-v2-mobile-sand.mp4"
+const DESKTOP_SRC = "/videos/intro/vlm-logo-loader-v2-desktop-sand.mp4"
 
 function markSeen() {
   try {
@@ -17,39 +19,56 @@ function markSeen() {
 }
 
 export function IntroLoader() {
-  const reduce = useReducedMotion()
   const [show, setShow] = useState(true)
+  const left = useRef(false)
+  const mobileRef = useRef<HTMLVideoElement>(null)
+  const desktopRef = useRef<HTMLVideoElement>(null)
+
+  const leave = () => {
+    if (left.current) return
+    left.current = true
+    window.dispatchEvent(new Event("lm-intro-exit"))
+    setShow(false)
+  }
+
+  const leaveRef = useRef(leave)
+  leaveRef.current = leave
 
   useEffect(() => {
-    let seen = false
-    try {
-      seen = sessionStorage.getItem("lm-intro-seen") === "1"
-    } catch {
-      seen = true
-    }
-
-    if (seen || reduce) {
-      markSeen()
-      setShow(false)
-      return
-    }
-
     document.body.style.overflow = "hidden"
-    const exitTimer = window.setTimeout(() => {
-      window.dispatchEvent(new Event("lm-intro-exit"))
-      setShow(false)
-    }, 1000)
-    const safety = window.setTimeout(() => {
-      window.dispatchEvent(new Event("lm-intro-exit"))
-      setShow(false)
-    }, 2000)
+    const safety = window.setTimeout(() => leaveRef.current(), 4000)
+
+    const arm = (video: HTMLVideoElement | null) => {
+      if (!video || video.getClientRects().length === 0) {
+        video?.pause()
+        return
+      }
+      video.defaultMuted = true
+      video.muted = true
+      video.playsInline = true
+      const pending = video.play()
+      if (pending) pending.catch(() => {})
+    }
+
+    const sync = () => {
+      arm(mobileRef.current)
+      arm(desktopRef.current)
+    }
+    sync()
+    const media = window.matchMedia("(min-width: 768px)")
+    media.addEventListener("change", sync)
 
     return () => {
-      window.clearTimeout(exitTimer)
       window.clearTimeout(safety)
+      media.removeEventListener("change", sync)
       document.body.style.overflow = ""
     }
-  }, [reduce])
+  }, [])
+
+  const onEnded = (event: SyntheticEvent<HTMLVideoElement>) => {
+    if (event.currentTarget.getClientRects().length === 0) return
+    leave()
+  }
 
   return (
     <AnimatePresence onExitComplete={markSeen}>
@@ -62,43 +81,35 @@ export function IntroLoader() {
         >
           <button
             type="button"
-            onClick={() => {
-              window.dispatchEvent(new Event("lm-intro-exit"))
-              setShow(false)
-            }}
+            onClick={leave}
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[110] focus:rounded-full focus:bg-ink focus:px-4 focus:py-3 focus:text-sand"
           >
             Saltar intro
           </button>
-          <div aria-hidden className="grid h-full place-items-center">
-            <div className="flex flex-col items-center">
-              <div className="relative h-[72px] w-[168px] md:h-24 md:w-[224px]">
-                <div className="intro-bird absolute left-0 top-0">
-                  <Image
-                    src="/images/logo-ave.png"
-                    alt=""
-                    width={371}
-                    height={411}
-                    priority
-                    className="h-[72px] w-auto md:h-24"
-                  />
-                </div>
-                <div className="intro-word absolute inset-0">
-                  <m.div layoutId="lm-logo">
-                    <Image
-                      src="/images/logo-lm.png"
-                      alt=""
-                      width={954}
-                      height={412}
-                      priority
-                      className="h-[72px] w-auto md:h-24"
-                    />
-                  </m.div>
-                </div>
-              </div>
-              <div className="intro-line mt-4 h-0.5 w-24 bg-turquoise md:w-32" />
-            </div>
-          </div>
+          <video
+            ref={mobileRef}
+            className="absolute inset-0 h-full w-full object-contain md:hidden"
+            src={MOBILE_SRC}
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={onEnded}
+            onError={onEnded}
+            aria-hidden
+          />
+          <video
+            ref={desktopRef}
+            className="absolute inset-0 hidden h-full w-full object-contain md:block"
+            src={DESKTOP_SRC}
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={onEnded}
+            onError={onEnded}
+            aria-hidden
+          />
         </m.div>
       ) : null}
     </AnimatePresence>
