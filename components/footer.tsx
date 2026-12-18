@@ -90,7 +90,7 @@ export default function Footer() {
               <li key={item.name}>
                 <a
                   href={item.href}
-                  className="inline-flex py-2 text-sm text-white/75 hover:text-white"
+                  className="inline-flex min-h-11 items-center py-2 text-sm text-white/75 hover:text-white"
                   {...(item.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
                   {item.name}
@@ -105,7 +105,7 @@ export default function Footer() {
           <ul className="mt-4 space-y-1">
             {services.map((item) => (
               <li key={item.name}>
-                <a href={item.href} className="inline-flex py-2 text-sm text-white/75 hover:text-white">
+                <a href={item.href} className="inline-flex min-h-11 items-center py-2 text-sm text-white/75 hover:text-white">
                   {item.name}
                 </a>
               </li>
@@ -118,13 +118,13 @@ export default function Footer() {
           <ul className="mt-4 space-y-1">
             {company.map((item) => (
               <li key={item.name}>
-                <a href={item.href} className="inline-flex py-2 text-sm text-white/75 hover:text-white">
+                <a href={item.href} className="inline-flex min-h-11 items-center py-2 text-sm text-white/75 hover:text-white">
                   {item.name}
                 </a>
               </li>
             ))}
             <li>
-              <a href={waLink(infoMessage("la política de cancelación"))} target="_blank" rel="noopener noreferrer" className="inline-flex py-2 text-sm text-white/75 hover:text-white">
+              <a href={waLink(infoMessage("la política de cancelación"))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center py-2 text-sm text-white/75 hover:text-white">
                 Política de cancelación
               </a>
             </li>
@@ -146,13 +146,13 @@ export default function Footer() {
             <p>© {new Date().getFullYear()} Viajeros L&amp;M. Todos los derechos reservados.</p>
             <p>Pacífico colombiano, Valle del Cauca</p>
           </div>
-          <p className="text-[13px] leading-relaxed text-white/45">
+          <p className="text-[13px] leading-relaxed text-white/75">
             Video del hero:{" "}
             <a
               href="https://commons.wikimedia.org/wiki/File:032_Humpback_whale_lobtailing_in_slow_motion_Video_by_Giles_Laurent.webm"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-white/25 underline-offset-[3px] transition-colors duration-200 hover:text-white/75 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+              className="text-white/80 underline decoration-white/70 underline-offset-[3px] transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
               Giles Laurent
             </a>{" "}

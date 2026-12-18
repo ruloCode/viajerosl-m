@@ -88,9 +88,18 @@ export default function Testimonials() {
         <div
           ref={scroller}
           className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto no-scrollbar"
+          tabIndex={0}
+          role="region"
           onScroll={(event) => {
             const el = event.currentTarget
             setDot(Math.round(el.scrollLeft / (el.clientWidth * 0.86)))
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
+            event.preventDefault()
+            const el = event.currentTarget
+            const step = el.clientWidth * 0.86
+            el.scrollBy({ left: event.key === "ArrowRight" ? step : -step, behavior: "smooth" })
           }}
           aria-label="Testimonios"
         >

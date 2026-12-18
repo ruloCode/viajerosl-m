@@ -11,14 +11,13 @@ import { SectionHeading } from "@/components/section-heading"
 import { cn } from "@/lib/utils"
 
 function useAllowVideo() {
-  const reduce = useReducedMotion()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  return mounted && reduce === false
+  return mounted
 }
 
 function useNarrow() {
@@ -180,7 +179,7 @@ function DestinationCard({
   return (
     <m.article
       ref={ref}
-      className="w-full min-w-0 snap-center max-md:[scroll-margin-bottom:5.75rem]"
+      className="w-full min-w-0 max-md:[scroll-margin-bottom:5.75rem]"
       onMouseEnter={() => onHover(destination.name)}
       onMouseLeave={() => onHover(null)}
       initial={motionOff ? { opacity: 0 } : cardHidden}
@@ -265,7 +264,7 @@ function DestinationCard({
                 rel="noopener noreferrer"
                 data-event="whatsapp_click"
                 data-context="destination"
-                className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-white text-sm font-medium tracking-[-0.01em] text-[#17262C] transition duration-300 ease-ios hover:-translate-y-0.5 hover:bg-[#F7F3EC]"
+                className="mt-4 inline-flex min-h-11 h-12 w-full items-center justify-center rounded-full bg-white text-sm font-medium tracking-[-0.01em] text-[#17262C] transition duration-300 ease-ios hover:-translate-y-0.5 hover:bg-[#F7F3EC]"
               >
                 Preguntar por {destination.name}
               </a>
@@ -279,10 +278,81 @@ function DestinationCard({
 
 export default function Destinations() {
   const narrow = useNarrow()
+  const reduce = useReducedMotion()
   const allowVideo = useAllowVideo()
   const fine = useFinePointer()
-  const playback = useActiveCard(narrow, !allowVideo)
-  const playing = allowVideo ? (fine && playback.hovered ? playback.hovered : playback.scrollActive) : null
+  const playback = useActiveCard(narrow, !allowVideo || narrow)
+  const scroller = useRef<HTMLDivElement>(null)
+  const holdUntil = useRef(0)
+  const [carouselActive, setCarouselActive] = useState(destinations[0].name)
+  const [autoName, setAutoName] = useState(destinations[0].name)
+
+  useEffect(() => {
+    if (!narrow) return
+    const node = scroller.current
+    if (!node) return
+    const measure = () => {
+      const mid = node.scrollLeft + node.clientWidth / 2
+      let best = destinations[0].name
+      let bestDist = Number.POSITIVE_INFINITY
+      destinations.forEach((destination, index) => {
+        const card = node.children[index] as HTMLElement | undefined
+        if (!card) return
+        const center = card.offsetLeft + card.offsetWidth / 2
+        const dist = Math.abs(center - mid)
+        if (dist < bestDist) {
+          bestDist = dist
+          best = destination.name
+        }
+      })
+      setCarouselActive(best)
+    }
+    const hold = () => {
+      holdUntil.current = performance.now() + 7000
+    }
+    measure()
+    node.addEventListener("scroll", measure, { passive: true })
+    node.addEventListener("pointerdown", hold)
+    node.addEventListener("touchstart", hold, { passive: true })
+    return () => {
+      node.removeEventListener("scroll", measure)
+      node.removeEventListener("pointerdown", hold)
+      node.removeEventListener("touchstart", hold)
+    }
+  }, [narrow])
+
+  useEffect(() => {
+    if (reduce) return
+    const timer = window.setInterval(() => {
+      if (performance.now() < holdUntil.current) return
+      if (narrow) {
+        const node = scroller.current
+        if (!node) return
+        const current = destinations.findIndex((destination) => destination.name === carouselActive)
+        const next = (current + 1) % destinations.length
+        const card = node.children[next] as HTMLElement | undefined
+        if (!card) return
+        node.scrollTo({ left: card.offsetLeft - (node.clientWidth - card.offsetWidth) / 2, behavior: "smooth" })
+        return
+      }
+      if (fine && playback.hovered) return
+      setAutoName((current) => {
+        const index = destinations.findIndex((destination) => destination.name === current)
+        return destinations[(index + 1) % destinations.length].name
+      })
+    }, 4500)
+    return () => window.clearInterval(timer)
+  }, [narrow, reduce, fine, playback.hovered, carouselActive])
+
+  const playing = !allowVideo
+    ? null
+    : narrow
+      ? carouselActive
+      : fine && playback.hovered
+        ? playback.hovered
+        : reduce
+          ? playback.scrollActive
+          : autoName
 
   return (
     <section id="destinos" className="section-y bg-[#EFE9DE]">
@@ -292,27 +362,49 @@ export default function Destinations() {
           para crear experiencias únicas.
         </SectionHeading>
 
-        <div className="mt-10 grid grid-cols-1 items-start gap-6 sm:grid-cols-2 sm:gap-7 lg:grid-cols-4">
-          {destinations.map((destination, index) => (
-            <DestinationCard
-              key={destination.name}
-              destination={destination}
-              index={index}
-              narrow={narrow}
-              active={playing === destination.name}
-              allowVideo={allowVideo}
-              register={playback.register}
-              onHover={(id) => {
-                if (!fine) return
-                playback.setHovered(id)
-              }}
-            />
-          ))}
-        </div>
+        {narrow ? (
+          <div
+            ref={scroller}
+            className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar"
+            aria-label="Destinos"
+          >
+            {destinations.map((destination, index) => (
+              <div key={destination.name} className="w-[86%] shrink-0 snap-center">
+                <DestinationCard
+                  destination={destination}
+                  index={index}
+                  narrow={narrow}
+                  active={playing === destination.name}
+                  allowVideo={allowVideo}
+                  register={playback.register}
+                  onHover={() => {}}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-10 grid grid-cols-2 items-start gap-7">
+            {destinations.map((destination, index) => (
+              <DestinationCard
+                key={destination.name}
+                destination={destination}
+                index={index}
+                narrow={narrow}
+                active={playing === destination.name}
+                allowVideo={allowVideo}
+                register={playback.register}
+                onHover={(id) => {
+                  if (!fine) return
+                  playback.setHovered(id)
+                }}
+              />
+            ))}
+          </div>
+        )}
         <p className="mt-8 text-sm text-ink-muted">
           También salimos hacia Nuquí y El Valle.{" "}
           <a
-            className="text-turquoise-ink underline-offset-4 hover:underline"
+            className="font-medium text-turquoise-ink underline decoration-turquoise-ink/70 underline-offset-4"
             href={waLink(destinationMessage("Nuquí o El Valle"))}
             target="_blank"
             rel="noopener noreferrer"

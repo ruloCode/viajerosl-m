@@ -15,7 +15,8 @@ const stats = [
   { value: 8, suffix: "", label: "Años" },
 ]
 
-const HERO_MEDIA_VERSION = "2"
+const HERO_MEDIA_VERSION = "3"
+const HERO_START = 1.5
 const posterAlt = "Ballena jorobada golpeando la superficie del mar con la cola"
 const heroDesktopSrc = `/videos/hero-desktop.mp4?v=${HERO_MEDIA_VERSION}`
 const heroMobileSrc = `/videos/hero-mobile.mp4?v=${HERO_MEDIA_VERSION}`
@@ -52,10 +53,10 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
     if (parking) return
     armInlineMuted(video)
     if (!video.paused) video.pause()
-    if (video.readyState >= 1 && video.currentTime > 0.04) {
+    if (video.readyState >= 1 && Math.abs(video.currentTime - HERO_START) > 0.08) {
       parking = true
       try {
-        video.currentTime = 0
+        video.currentTime = HERO_START
       } catch {
         parking = false
       }
@@ -74,14 +75,14 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
       const pending = video.play()
       if (pending) pending.catch(() => {})
     }
-    if (video.readyState >= 1 && video.currentTime > 0.05) {
+    if (video.readyState >= 1 && Math.abs(video.currentTime - HERO_START) > 0.08) {
       const onSeeked = () => {
         video.removeEventListener("seeked", onSeeked)
         begin()
       }
       video.addEventListener("seeked", onSeeked)
       try {
-        video.currentTime = 0
+        video.currentTime = HERO_START
       } catch {
         begin()
       }
@@ -149,11 +150,11 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
 
   const onSeeked = () => {
     parking = false
-    if (!released && video.currentTime > 0.05) parkAtStart()
+    if (!released && Math.abs(video.currentTime - HERO_START) > 0.08) parkAtStart()
   }
 
   const onTime = () => {
-    if (!released && video.currentTime > 0.12) parkAtStart()
+    if (!released && Math.abs(video.currentTime - HERO_START) > 0.12) parkAtStart()
   }
 
   const onMode = () => {

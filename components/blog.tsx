@@ -121,7 +121,7 @@ export default function Blog() {
         <p className="mt-8 text-ink-muted">
           ¿Quieres novedades del Pacífico?{" "}
           <a
-            className="text-turquoise-ink underline-offset-4 hover:underline"
+            className="font-medium text-turquoise-ink underline decoration-turquoise-ink/70 underline-offset-4"
             href={waLink(infoMessage("novedades y próximas salidas"))}
             target="_blank"
             rel="noopener noreferrer"

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from "framer-motion"
 import { Clock, MapPin, Users } from "lucide-react"
@@ -150,9 +150,23 @@ function TourCard({ tour }: { tour: Tour }) {
 export default function BahiaMalagaTours() {
   const reduce = useReducedMotion()
   const [category, setCategory] = useState<(typeof tourCategories)[number]>("Todos")
+  const filters = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const row = filters.current
+    const active = row?.querySelector<HTMLElement>("[aria-pressed='true']")
+    if (!row || !active) return
+    const left = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2
+    row.scrollTo({ left: Math.max(0, left), behavior: "smooth" })
+  }, [category])
   const filtered = category === "Todos" ? tours : tours.filter((tour) => tour.category === category)
-  const whale = filtered.find((tour) => tour.id === 6) ?? null
-  const gridTours = whale ? filtered.filter((tour) => tour.id !== 6) : filtered
+  const solo = filtered.length === 1 ? filtered[0] : null
+  const whale = !solo && (category === "Todos" || category === "Fauna") ? (filtered.find((tour) => tour.id === 6) ?? null) : null
+  const gridTours = solo ? [] : whale ? filtered.filter((tour) => tour.id !== 6) : filtered
+  const gridClass =
+    gridTours.length === 2 || gridTours.length === 4
+      ? "mt-7 grid grid-cols-1 items-stretch gap-7 md:grid-cols-2"
+      : "mt-7 grid grid-cols-1 items-stretch gap-7 md:grid-cols-2 lg:grid-cols-3"
 
   return (
     <section id="tours" className="section-y bg-sand">
@@ -162,7 +176,7 @@ export default function BahiaMalagaTours() {
             Descubre la biodiversidad única de Bahía Málaga con nuestros tours especializados. Cada experiencia está
             diseñada para conectarte con la naturaleza y la cultura del Pacífico.
           </SectionHeading>
-          <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Filtrar tours">
+          <div ref={filters} className="flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="toolbar" aria-label="Filtrar tours">
             {tourCategories.map((item) => {
               const active = category === item
               return (
@@ -188,34 +202,27 @@ export default function BahiaMalagaTours() {
               )
             })}
           </div>
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {filtered.length} {filtered.length === 1 ? "tour" : "tours"}
+          </p>
         </div>
 
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {facts.map((fact, index) => (
-            <m.li
-              key={fact.title}
-              className={cn("rounded-brand p-4", cardSurface)}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={cardViewport}
-              transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay: reduce ? 0 : index * 0.07 }}
-            >
-              <p className="font-medium text-ink">{fact.title}</p>
-              <p className="mt-1 text-sm text-ink-muted">{fact.text}</p>
-            </m.li>
-          ))}
-        </ul>
+        {solo ? (
+          <div className="mt-8">
+            <FeaturedSpotlight tour={solo} />
+          </div>
+        ) : null}
 
         {whale ? (
-          <div className="mt-10">
+          <div className="mt-8">
             <FeaturedSpotlight tour={whale} />
           </div>
         ) : null}
 
-        {gridTours.length === 0 ? (
+        {gridTours.length === 0 && !solo ? (
           <p className="mt-8 text-ink-muted">No hay tours en esta categoría.</p>
-        ) : (
-          <div className="mt-7 grid grid-cols-1 items-stretch gap-7 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+        ) : gridTours.length > 0 ? (
+          <div className={gridClass} aria-live="polite">
             <AnimatePresence mode="popLayout">
               {gridTours.map((tour, index) => (
                 <m.div
@@ -233,7 +240,23 @@ export default function BahiaMalagaTours() {
               ))}
             </AnimatePresence>
           </div>
-        )}
+        ) : null}
+
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {facts.map((fact, index) => (
+            <m.li
+              key={fact.title}
+              className={cn("rounded-brand p-4", cardSurface)}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={cardViewport}
+              transition={{ duration: reduce ? 0.2 : 0.7, ease: ease.luxury, delay: reduce ? 0 : index * 0.07 }}
+            >
+              <p className="font-medium text-ink">{fact.title}</p>
+              <p className="mt-1 text-sm text-ink-muted">{fact.text}</p>
+            </m.li>
+          ))}
+        </ul>
 
         <div className="mt-16 grid items-stretch gap-7 md:grid-cols-3">
           {logistics.map((item, index) => (

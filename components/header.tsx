@@ -115,7 +115,7 @@ export default function Header() {
                 href={item.href}
                 aria-current={current ? "true" : undefined}
                 className={cn(
-                  "group relative text-[15px] font-medium transition-colors duration-200",
+                  "group relative inline-flex min-h-11 items-center text-[15px] font-medium transition-colors duration-200",
                   solid ? "text-ink" : "text-white",
                 )}
               >
@@ -143,6 +143,7 @@ export default function Header() {
           )}
           aria-expanded={open}
           aria-controls="menu-movil"
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
           onClick={() => setOpen((value) => !value)}
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}

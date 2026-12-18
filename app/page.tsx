@@ -17,8 +17,8 @@ export default function HomePage() {
       <Header />
       <main id="contenido">
         <Hero />
-        <BahiaMalagaTours />
         <Destinations />
+        <BahiaMalagaTours />
         <Culture />
         <Packages />
         <Steps />
