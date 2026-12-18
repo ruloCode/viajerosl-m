@@ -19,6 +19,141 @@ const stats = [
 
 const HERO_MEDIA_VERSION = "2"
 const posterAlt = "Ballena jorobada golpeando la superficie del mar con la cola"
+const heroDesktopSrc = `/videos/hero-desktop.mp4?v=${HERO_MEDIA_VERSION}`
+const heroMobileSrc = `/videos/hero-mobile.mp4?v=${HERO_MEDIA_VERSION}`
+const heroDesktopPoster = `/videos/hero-desktop-poster.jpg?v=${HERO_MEDIA_VERSION}`
+const heroMobilePoster = `/videos/hero-mobile-poster.jpg?v=${HERO_MEDIA_VERSION}`
+
+function armInlineMuted(video: HTMLVideoElement) {
+  video.defaultMuted = true
+  video.muted = true
+  video.volume = 0
+  video.autoplay = true
+  video.loop = true
+  video.playsInline = true
+  video.setAttribute("muted", "")
+  video.setAttribute("playsinline", "")
+  video.setAttribute("webkit-playsinline", "")
+}
+
+function bindHeroAutoplay(video: HTMLVideoElement) {
+  let disposed = false
+
+  const shown = () => video.getClientRects().length > 0
+
+  let nudged = false
+  let pauseRetries = 0
+
+  const tryPlay = () => {
+    if (disposed) return
+    armInlineMuted(video)
+    if (!shown()) {
+      if (!video.paused) video.pause()
+      return
+    }
+    if (!video.paused && !video.ended) return
+    if (
+      !nudged &&
+      (video.networkState === HTMLMediaElement.NETWORK_EMPTY ||
+        video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)
+    ) {
+      nudged = true
+      video.load()
+      return
+    }
+    const pending = video.play()
+    if (pending) pending.catch(() => {})
+  }
+
+  const onPause = () => {
+    if (disposed || !shown() || pauseRetries >= 6) return
+    pauseRetries += 1
+    window.setTimeout(tryPlay, 150)
+  }
+
+  const onGesture = () => {
+    if (disposed || !shown()) return
+    armInlineMuted(video)
+    const pending = video.play()
+    if (pending) pending.catch(() => {})
+  }
+
+  const onPlaying = () => {
+    pauseRetries = 0
+  }
+
+  const onMode = () => {
+    nudged = false
+    tryPlay()
+  }
+
+  video.addEventListener("loadeddata", tryPlay)
+  video.addEventListener("canplay", tryPlay)
+  video.addEventListener("canplaythrough", tryPlay)
+  video.addEventListener("ended", tryPlay)
+  video.addEventListener("pause", onPause)
+  video.addEventListener("playing", onPlaying)
+
+  window.addEventListener("pointerdown", onGesture, { passive: true })
+  window.addEventListener("touchstart", onGesture, { passive: true })
+  window.addEventListener("keydown", onGesture)
+  window.addEventListener("pageshow", tryPlay)
+  const onVisible = () => {
+    if (document.visibilityState === "visible") tryPlay()
+  }
+  document.addEventListener("visibilitychange", onVisible)
+
+  const mode = window.matchMedia("(min-width: 768px)")
+  mode.addEventListener("change", onMode)
+  const retries = [250, 1000, 2200].map((delay) => window.setTimeout(tryPlay, delay))
+  tryPlay()
+
+  return () => {
+    disposed = true
+    video.removeEventListener("loadeddata", tryPlay)
+    video.removeEventListener("canplay", tryPlay)
+    video.removeEventListener("canplaythrough", tryPlay)
+    video.removeEventListener("ended", tryPlay)
+    video.removeEventListener("pause", onPause)
+    video.removeEventListener("playing", onPlaying)
+    window.removeEventListener("pointerdown", onGesture)
+    window.removeEventListener("touchstart", onGesture)
+    window.removeEventListener("keydown", onGesture)
+    window.removeEventListener("pageshow", tryPlay)
+    document.removeEventListener("visibilitychange", onVisible)
+    mode.removeEventListener("change", onMode)
+    retries.forEach((id) => window.clearTimeout(id))
+  }
+}
+
+function HeroClip({ src, poster, media }: { src: string; poster: string; media: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    return bindHeroAutoplay(video)
+  }, [])
+
+  return (
+    <video
+      ref={ref}
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      poster={poster}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      disableRemotePlayback
+      aria-hidden="true"
+      {...({ "webkit-playsinline": "" } as React.HTMLAttributes<HTMLVideoElement>)}
+    >
+      <source src={src} type="video/mp4" media={media} />
+    </video>
+  )
+}
 
 function Counter({ value, suffix }: { value: number; suffix: string }) {
   const reduce = useReducedMotion()
@@ -91,7 +226,6 @@ export default function Hero() {
   const [reveal, setReveal] = useState<"pending" | "static" | "go">("pending")
   const sectionRef = useRef<HTMLElement>(null)
   const videoButtonRef = useRef<HTMLButtonElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] })
   const mediaY = useTransform(scrollYProgress, [0, 1], ["0%", "2%"])
   const mediaScale = useTransform(scrollYProgress, [0, 1], [1.08, 1.06])
@@ -100,13 +234,6 @@ export default function Hero() {
   const [desktop, setDesktop] = useState(false)
   const [motionReady, setMotionReady] = useState(false)
   const playIntro = reveal === "go"
-  const showBackgroundVideo = motionReady && !reduce
-  const backgroundSrc = desktop
-    ? `/videos/hero-desktop.mp4?v=${HERO_MEDIA_VERSION}`
-    : `/videos/hero-mobile.mp4?v=${HERO_MEDIA_VERSION}`
-  const backgroundPoster = desktop
-    ? `/videos/hero-desktop-poster.jpg?v=${HERO_MEDIA_VERSION}`
-    : `/videos/hero-mobile-poster.jpg?v=${HERO_MEDIA_VERSION}`
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)")
@@ -138,32 +265,6 @@ export default function Hero() {
   }, [reduce])
 
   useEffect(() => {
-    if (!showBackgroundVideo) return
-    const video = videoRef.current
-    if (!video) return
-
-    const tryPlay = () => {
-      video.muted = true
-      void video.play().catch(() => {})
-    }
-
-    tryPlay()
-
-    const onGesture = () => {
-      tryPlay()
-      window.removeEventListener("touchstart", onGesture)
-      window.removeEventListener("pointerdown", onGesture)
-    }
-
-    window.addEventListener("touchstart", onGesture, { passive: true })
-    window.addEventListener("pointerdown", onGesture, { passive: true })
-    return () => {
-      window.removeEventListener("touchstart", onGesture)
-      window.removeEventListener("pointerdown", onGesture)
-    }
-  }, [showBackgroundVideo, backgroundSrc])
-
-  useEffect(() => {
     if (!showVideo) return
     const previous = document.body.style.overflow
     document.body.style.overflow = "hidden"
@@ -182,47 +283,37 @@ export default function Hero() {
     videoButtonRef.current?.focus()
   }
 
-  const mediaStyle =
-    !motionReady || reduce ? undefined : desktop ? { y: mediaY, scale: mediaScale } : { scale: mediaScale }
+  const desktopMediaStyle = motionReady && !reduce ? { y: mediaY, scale: mediaScale } : undefined
 
   return (
     <section id="inicio" ref={sectionRef} className="relative min-h-[100svh] overflow-hidden bg-ink text-white">
+      {/* El fondo va en el HTML inicial y se reproduce también si el
+          dispositivo pide menos movimiento. En móvil el video no queda
+          dentro de un transform, porque eso puede congelar el primer fotograma. */}
+      <div className="absolute -inset-[4%] md:hidden">
+        <Image
+          src={heroMobilePoster}
+          alt={posterAlt}
+          fill
+          priority
+          sizes="100vw"
+          className="pointer-events-none object-cover"
+        />
+        <HeroClip src={heroMobileSrc} poster={heroMobilePoster} media="(max-width: 767px)" />
+      </div>
       <m.div
-        className={cn("absolute inset-0 origin-center bg-ink", !reduce && "scale-[1.08]")}
-        style={mediaStyle}
+        className={cn("absolute inset-0 hidden origin-center bg-ink md:block", !reduce && "scale-[1.08]")}
+        style={desktopMediaStyle}
       >
         <Image
-          src={`/videos/hero-desktop-poster.jpg?v=${HERO_MEDIA_VERSION}`}
+          src={heroDesktopPoster}
           alt={posterAlt}
           fill
           priority
           sizes="100vw"
-          className="pointer-events-none hidden object-cover md:block"
+          className="pointer-events-none object-cover"
         />
-        <Image
-          src={`/videos/hero-mobile-poster.jpg?v=${HERO_MEDIA_VERSION}`}
-          alt={posterAlt}
-          fill
-          priority
-          sizes="100vw"
-          className="pointer-events-none block object-cover md:hidden"
-        />
-        {showBackgroundVideo ? (
-          <video
-            key={backgroundSrc}
-            ref={videoRef}
-            src={backgroundSrc}
-            poster={backgroundPoster}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          />
-        ) : null}
+        <HeroClip src={heroDesktopSrc} poster={heroDesktopPoster} media="(min-width: 768px)" />
       </m.div>
 
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(23,38,44,0.46)_0%,rgba(23,38,44,0.08)_18%,rgba(23,38,44,0)_36%,rgba(23,38,44,0.12)_56%,rgba(23,38,44,0.62)_78%,rgba(23,38,44,0.88)_100%)]" />
