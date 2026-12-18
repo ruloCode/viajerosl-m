@@ -4,7 +4,6 @@ import { useRef, useState } from "react"
 import { m, useReducedMotion } from "framer-motion"
 import { testimonials } from "@/lib/data"
 import { cardViewport, ease } from "@/lib/motion"
-import { cardSurface } from "@/lib/surfaces"
 import { SHOW_TESTIMONIALS } from "@/lib/site"
 import { SectionHeading } from "@/components/section-heading"
 import { WhatsAppButton } from "@/components/whatsapp-button"
@@ -20,7 +19,7 @@ function initials(name: string) {
 
 function Card({ item }: { item: (typeof testimonials)[number] }) {
   return (
-    <article className={cn("flex h-full flex-col rounded-brand p-6", cardSurface)}>
+    <article className="flex h-full flex-col rounded-brand border border-[#17262C]/15 bg-white p-6 shadow-[0_1px_2px_rgba(23,38,44,0.05),0_14px_32px_-18px_rgba(23,38,44,0.28)]">
       <p className="text-sun" aria-label={`${item.rating} de 5`}>
         {"★".repeat(item.rating)}
       </p>

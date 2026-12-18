@@ -34,16 +34,68 @@ function armInlineMuted(video: HTMLVideoElement) {
   video.setAttribute("webkit-playsinline", "")
 }
 
+function introIsHolding() {
+  if (document.documentElement.dataset.intro === "off") return false
+  return Boolean(document.querySelector(".intro-loader"))
+}
+
 function bindHeroAutoplay(video: HTMLVideoElement) {
   let disposed = false
-
-  const shown = () => video.getClientRects().length > 0
-
+  let released = !introIsHolding()
+  let parking = false
   let nudged = false
   let pauseRetries = 0
 
+  const shown = () => video.getClientRects().length > 0
+
+  const parkAtStart = () => {
+    if (parking) return
+    armInlineMuted(video)
+    if (!video.paused) video.pause()
+    if (video.readyState >= 1 && video.currentTime > 0.04) {
+      parking = true
+      try {
+        video.currentTime = 0
+      } catch {
+        parking = false
+      }
+    }
+  }
+
+  const playFromStart = () => {
+    if (disposed) return
+    armInlineMuted(video)
+    if (!shown()) {
+      if (!video.paused) video.pause()
+      return
+    }
+    const begin = () => {
+      if (disposed || !released) return
+      const pending = video.play()
+      if (pending) pending.catch(() => {})
+    }
+    if (video.readyState >= 1 && video.currentTime > 0.05) {
+      const onSeeked = () => {
+        video.removeEventListener("seeked", onSeeked)
+        begin()
+      }
+      video.addEventListener("seeked", onSeeked)
+      try {
+        video.currentTime = 0
+      } catch {
+        begin()
+      }
+      return
+    }
+    begin()
+  }
+
   const tryPlay = () => {
     if (disposed) return
+    if (!released) {
+      parkAtStart()
+      return
+    }
     armInlineMuted(video)
     if (!shown()) {
       if (!video.paused) video.pause()
@@ -63,21 +115,45 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
     if (pending) pending.catch(() => {})
   }
 
+  const release = () => {
+    if (disposed || released) return
+    released = true
+    playFromStart()
+  }
+
   const onPause = () => {
-    if (disposed || !shown() || pauseRetries >= 6) return
+    if (disposed || !released || !shown() || pauseRetries >= 6) return
     pauseRetries += 1
     window.setTimeout(tryPlay, 150)
   }
 
   const onGesture = () => {
-    if (disposed || !shown()) return
+    if (disposed || !released || !shown()) return
     armInlineMuted(video)
     const pending = video.play()
     if (pending) pending.catch(() => {})
   }
 
   const onPlaying = () => {
+    if (!released) {
+      parkAtStart()
+      return
+    }
     pauseRetries = 0
+  }
+
+  const onReady = () => {
+    if (!released) parkAtStart()
+    else tryPlay()
+  }
+
+  const onSeeked = () => {
+    parking = false
+    if (!released && video.currentTime > 0.05) parkAtStart()
+  }
+
+  const onTime = () => {
+    if (!released && video.currentTime > 0.12) parkAtStart()
   }
 
   const onMode = () => {
@@ -85,9 +161,12 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
     tryPlay()
   }
 
-  video.addEventListener("loadeddata", tryPlay)
-  video.addEventListener("canplay", tryPlay)
-  video.addEventListener("canplaythrough", tryPlay)
+  video.addEventListener("loadedmetadata", onReady)
+  video.addEventListener("loadeddata", onReady)
+  video.addEventListener("canplay", onReady)
+  video.addEventListener("canplaythrough", onReady)
+  video.addEventListener("seeked", onSeeked)
+  video.addEventListener("timeupdate", onTime)
   video.addEventListener("ended", tryPlay)
   video.addEventListener("pause", onPause)
   video.addEventListener("playing", onPlaying)
@@ -103,14 +182,20 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
 
   const mode = window.matchMedia("(min-width: 768px)")
   mode.addEventListener("change", onMode)
+  window.addEventListener("lm-intro-done", release)
+  const safety = window.setTimeout(release, 5200)
   const retries = [250, 1000, 2200].map((delay) => window.setTimeout(tryPlay, delay))
-  tryPlay()
+  if (released) playFromStart()
+  else tryPlay()
 
   return () => {
     disposed = true
-    video.removeEventListener("loadeddata", tryPlay)
-    video.removeEventListener("canplay", tryPlay)
-    video.removeEventListener("canplaythrough", tryPlay)
+    video.removeEventListener("loadedmetadata", onReady)
+    video.removeEventListener("loadeddata", onReady)
+    video.removeEventListener("canplay", onReady)
+    video.removeEventListener("canplaythrough", onReady)
+    video.removeEventListener("seeked", onSeeked)
+    video.removeEventListener("timeupdate", onTime)
     video.removeEventListener("ended", tryPlay)
     video.removeEventListener("pause", onPause)
     video.removeEventListener("playing", onPlaying)
@@ -120,6 +205,8 @@ function bindHeroAutoplay(video: HTMLVideoElement) {
     window.removeEventListener("pageshow", tryPlay)
     document.removeEventListener("visibilitychange", onVisible)
     mode.removeEventListener("change", onMode)
+    window.removeEventListener("lm-intro-done", release)
+    window.clearTimeout(safety)
     retries.forEach((id) => window.clearTimeout(id))
   }
 }
