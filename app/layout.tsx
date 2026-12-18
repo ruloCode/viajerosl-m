@@ -41,7 +41,9 @@ export const metadata: Metadata = {
     description,
     images: [
       {
-        url: "/images/og-bahia-malaga.jpg",
+        url: "https://viajerosl-m.vercel.app/images/og-viajeros-lm-ballenas.jpg",
+        secureUrl: "https://viajerosl-m.vercel.app/images/og-viajeros-lm-ballenas.jpg",
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "Ballena jorobada saltando en Bahía Málaga — Viajeros L&M",
@@ -52,7 +54,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: ["/images/og-bahia-malaga.jpg"],
+    images: ["https://viajerosl-m.vercel.app/images/og-viajeros-lm-ballenas.jpg"],
   },
 }
 
@@ -67,7 +69,7 @@ const jsonLd = {
   "@type": "TravelAgency",
   name: SITE_NAME,
   url: SITE_URL,
-  image: `${SITE_URL}/images/og-bahia-malaga.jpg`,
+  image: `${SITE_URL}/images/og-viajeros-lm-ballenas.jpg`,
   telephone: PHONE_DISPLAY,
   email: EMAIL,
   address: {

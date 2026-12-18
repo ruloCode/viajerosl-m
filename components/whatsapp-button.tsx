@@ -71,7 +71,7 @@ export function WhatsAppButton({
       data-context={context.kind}
       whileTap={reduce ? undefined : { scale: 0.98 }}
       className={cn(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-base font-medium transition duration-200 ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turquoise-ink focus-visible:ring-offset-2",
+        "inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-base font-medium transition duration-200 ease-standard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-turquoise-ink",
         variants[variant],
         className,
       )}

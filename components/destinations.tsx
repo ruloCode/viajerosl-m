@@ -24,7 +24,7 @@ function useNarrow() {
   const [narrow, setNarrow] = useState(false)
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 639px)")
+    const media = window.matchMedia("(max-width: 1023px)")
     const update = () => setNarrow(media.matches)
     update()
     media.addEventListener("change", update)
@@ -355,7 +355,7 @@ export default function Destinations() {
           : autoName
 
   return (
-    <section id="destinos" className="section-y bg-[#EFE9DE]">
+    <section id="destinos" className="bg-[#EFE9DE] py-12 md:py-14">
       <div className="container-lm">
         <SectionHeading eyebrow="El mapa" title="Destinos que te enamorarán">
           Explora los rincones más hermosos del Pacífico colombiano, donde la naturaleza y la cultura se encuentran
@@ -365,11 +365,11 @@ export default function Destinations() {
         {narrow ? (
           <div
             ref={scroller}
-            className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar"
+            className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 no-scrollbar"
             aria-label="Destinos"
           >
             {destinations.map((destination, index) => (
-              <div key={destination.name} className="w-[86%] shrink-0 snap-center">
+              <div key={destination.name} className="w-[86%] shrink-0 snap-center md:w-[46%]">
                 <DestinationCard
                   destination={destination}
                   index={index}
@@ -383,22 +383,70 @@ export default function Destinations() {
             ))}
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-2 items-start gap-7">
-            {destinations.map((destination, index) => (
-              <DestinationCard
-                key={destination.name}
-                destination={destination}
-                index={index}
-                narrow={narrow}
-                active={playing === destination.name}
-                allowVideo={allowVideo}
-                register={playback.register}
-                onHover={(id) => {
-                  if (!fine) return
-                  playback.setHovered(id)
+          <div className="mt-6">
+            <div className="mb-3 flex justify-end gap-2">
+              <button
+                type="button"
+                aria-label="Destino anterior"
+                className="grid h-11 w-11 place-items-center rounded-full border border-[#17262C]/15 bg-white text-ink"
+                onClick={() => {
+                  holdUntil.current = performance.now() + 7000
+                  setAutoName((current) => {
+                    const index = destinations.findIndex((destination) => destination.name === current)
+                    return destinations[(index + destinations.length - 1) % destinations.length].name
+                  })
                 }}
-              />
-            ))}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                aria-label="Destino siguiente"
+                className="grid h-11 w-11 place-items-center rounded-full border border-[#17262C]/15 bg-white text-ink"
+                onClick={() => {
+                  holdUntil.current = performance.now() + 7000
+                  setAutoName((current) => {
+                    const index = destinations.findIndex((destination) => destination.name === current)
+                    return destinations[(index + 1) % destinations.length].name
+                  })
+                }}
+              >
+                →
+              </button>
+            </div>
+            <div
+              className="grid grid-cols-4 items-start gap-4"
+              onPointerDown={(event) => {
+                event.currentTarget.dataset.dragX = String(event.clientX)
+              }}
+              onPointerUp={(event) => {
+                const start = Number(event.currentTarget.dataset.dragX || event.clientX)
+                const delta = event.clientX - start
+                if (Math.abs(delta) < 40) return
+                holdUntil.current = performance.now() + 7000
+                setAutoName((current) => {
+                  const index = destinations.findIndex((destination) => destination.name === current)
+                  const next = delta < 0 ? index + 1 : index - 1
+                  return destinations[(next + destinations.length) % destinations.length].name
+                })
+              }}
+            >
+              {destinations.map((destination, index) => (
+                <DestinationCard
+                  key={destination.name}
+                  destination={destination}
+                  index={index}
+                  narrow={false}
+                  active={playing === destination.name}
+                  allowVideo={allowVideo}
+                  register={playback.register}
+                  onHover={(id) => {
+                    if (!fine) return
+                    playback.setHovered(id)
+                  }}
+                />
+              ))}
+            </div>
           </div>
         )}
         <p className="mt-8 text-sm text-ink-muted">

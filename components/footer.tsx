@@ -152,7 +152,7 @@ export default function Footer() {
               href="https://commons.wikimedia.org/wiki/File:032_Humpback_whale_lobtailing_in_slow_motion_Video_by_Giles_Laurent.webm"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white/80 underline decoration-white/70 underline-offset-[3px] transition-colors duration-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="text-white/80 underline decoration-white/70 underline-offset-[3px] transition-colors duration-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               Giles Laurent
             </a>{" "}
